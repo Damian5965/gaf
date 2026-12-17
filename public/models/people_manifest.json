@@ -1,0 +1,1174 @@
+{
+  "characters": [
+    {
+      "role": "tough",
+      "label": "Герой боевика",
+      "points": 180,
+      "speed": 0.96,
+      "id": "man-actionhero",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "vip",
+      "label": "Космонавт",
+      "points": 500,
+      "speed": 1.05,
+      "id": "man-astronaut",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "civilian",
+      "label": "Баскетболист",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-basketball-player",
+      "props": [],
+      "height": 1.78
+    },
+    {
+      "role": "tough",
+      "label": "Боксёр",
+      "points": 180,
+      "speed": 0.96,
+      "id": "man-boxer",
+      "props": [],
+      "height": 1.78
+    },
+    {
+      "role": "civilian",
+      "label": "Офисник",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-business",
+      "props": [],
+      "height": 1.78
+    },
+    {
+      "role": "civilian",
+      "label": "Дворецкий",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-butler",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Плотник",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-carpenter",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Прохожий",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-casual",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Турист в шортах",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-casual-shorts",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "civilian",
+      "label": "Шеф-повар",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-chef",
+      "props": [],
+      "height": 1.92
+    },
+    {
+      "role": "vip",
+      "label": "Дед Мороз",
+      "points": 500,
+      "speed": 1.05,
+      "id": "man-claus",
+      "props": [],
+      "height": 1.86
+    },
+    {
+      "role": "vip",
+      "label": "Клоун",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-clown",
+      "props": [],
+      "height": 1.89
+    },
+    {
+      "role": "civilian",
+      "label": "Горожанин",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-coat-winter",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "tough",
+      "label": "Строитель",
+      "points": 180,
+      "speed": 0.96,
+      "id": "man-construction-worker",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "vip",
+      "label": "Ковбой",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-cowboy",
+      "props": [],
+      "height": 1.89
+    },
+    {
+      "role": "civilian",
+      "label": "Велосипедист",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-cyclist",
+      "props": [],
+      "height": 1.83
+    },
+    {
+      "role": "civilian",
+      "label": "Стоматолог",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-dentist",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Дайвер",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-diving",
+      "props": [
+        "swimming-mask",
+        "diving-equipment"
+      ],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Врач",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-doctor",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Полярник",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-eskimo",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "civilian",
+      "label": "Исследователь",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-explorer",
+      "props": [],
+      "height": 1.83
+    },
+    {
+      "role": "civilian",
+      "label": "Фермер",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-farm",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "tough",
+      "label": "Пожарный",
+      "points": 180,
+      "speed": 0.96,
+      "id": "man-fire",
+      "props": [],
+      "height": 1.87
+    },
+    {
+      "role": "civilian",
+      "label": "Химзащита",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-hazard",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "civilian",
+      "label": "Бродяга",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-homeless",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "vip",
+      "label": "Судья",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-judge",
+      "props": [
+        "plety"
+      ],
+      "height": 1.78
+    },
+    {
+      "role": "vip",
+      "label": "Рыцарь",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-knight",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "civilian",
+      "label": "Толстяк",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-large",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "tough",
+      "label": "Лесоруб",
+      "points": 180,
+      "speed": 0.96,
+      "id": "man-lumberjack",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "civilian",
+      "label": "Механик",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-mechanic",
+      "props": [
+        "wrench"
+      ],
+      "height": 1.84
+    },
+    {
+      "role": "civilian",
+      "label": "Металлист",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-metalhead",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "vip",
+      "label": "Мумия",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-mummy",
+      "props": [],
+      "height": 1.78
+    },
+    {
+      "role": "police",
+      "label": "Моряк",
+      "points": 250,
+      "speed": 1.0,
+      "id": "man-naval-officer",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "vip",
+      "label": "Ниндзя",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-ninja",
+      "props": [],
+      "height": 1.79
+    },
+    {
+      "role": "police",
+      "label": "Спецназовец",
+      "points": 350,
+      "speed": 1.08,
+      "id": "man-officer-swat",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "civilian",
+      "label": "Фельдшер",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-paramedic",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Пилот",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-pilot",
+      "props": [],
+      "height": 1.86
+    },
+    {
+      "role": "vip",
+      "label": "Пират",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-pirate",
+      "props": [
+        "sword-pirate"
+      ],
+      "height": 2.0
+    },
+    {
+      "role": "civilian",
+      "label": "Сантехник",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-plumber",
+      "props": [
+        "plunger"
+      ],
+      "height": 1.83
+    },
+    {
+      "role": "police",
+      "label": "Полицейский",
+      "points": 250,
+      "speed": 1.0,
+      "id": "man-police",
+      "props": [],
+      "height": 1.86
+    },
+    {
+      "role": "civilian",
+      "label": "Почтальон",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-post",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "vip",
+      "label": "Пещерный",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-prehistoric",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Панк",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-punk",
+      "props": [],
+      "height": 1.91
+    },
+    {
+      "role": "civilian",
+      "label": "Гонщик",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-race-driver",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Репортёр",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-reporter",
+      "props": [
+        "reporter-mic"
+      ],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Учёный",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-scientist",
+      "props": [],
+      "height": 1.86
+    },
+    {
+      "role": "civilian",
+      "label": "Скейтер",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-skate",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "vip",
+      "label": "Скелет",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-skeleton",
+      "props": [
+        "bone"
+      ],
+      "height": 1.79
+    },
+    {
+      "role": "civilian",
+      "label": "Лыжник",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-ski",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "police",
+      "label": "Военный",
+      "points": 250,
+      "speed": 1.0,
+      "id": "man-soldier",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "tough",
+      "label": "Сумоист",
+      "points": 180,
+      "speed": 0.96,
+      "id": "man-sumo",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "vip",
+      "label": "Супергерой",
+      "points": 500,
+      "speed": 1.05,
+      "id": "man-superhero",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "civilian",
+      "label": "Пляжник",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "man-swimsuit",
+      "props": [],
+      "height": 1.78
+    },
+    {
+      "role": "civilian",
+      "label": "Теннисист",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "man-tennis",
+      "props": [
+        "tennis-racket"
+      ],
+      "height": 1.92
+    },
+    {
+      "role": "vip",
+      "label": "Викинг",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-viking",
+      "props": [],
+      "height": 1.83
+    },
+    {
+      "role": "tough",
+      "label": "Качок",
+      "points": 180,
+      "speed": 0.96,
+      "id": "man-weightlifter",
+      "props": [],
+      "height": 1.78
+    },
+    {
+      "role": "vip",
+      "label": "Волшебник",
+      "points": 500,
+      "speed": 1.05,
+      "id": "man-wizard",
+      "props": [],
+      "height": 1.96
+    },
+    {
+      "role": "vip",
+      "label": "Йети",
+      "points": 500,
+      "speed": 1.05,
+      "id": "man-yeti",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "vip",
+      "label": "Зомби",
+      "points": 300,
+      "speed": 1.05,
+      "id": "man-zombie",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "tough",
+      "label": "Герой боевика",
+      "points": 180,
+      "speed": 0.96,
+      "id": "woman-actionhero",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "vip",
+      "label": "Космонавт",
+      "points": 500,
+      "speed": 1.05,
+      "id": "woman-astronaut",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "civilian",
+      "label": "Баскетболист",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-basketball-player",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "tough",
+      "label": "Боксёр",
+      "points": 180,
+      "speed": 0.96,
+      "id": "woman-boxer",
+      "props": [],
+      "height": 1.83
+    },
+    {
+      "role": "civilian",
+      "label": "Бизнесвумен",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-business",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "civilian",
+      "label": "Плотник",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "woman-carpenter",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "civilian",
+      "label": "Прохожая",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-casual",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "civilian",
+      "label": "Турист в шортах",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-casual-shorts",
+      "props": [],
+      "height": 1.77
+    },
+    {
+      "role": "civilian",
+      "label": "Шеф-повар",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-chef",
+      "props": [],
+      "height": 1.93
+    },
+    {
+      "role": "vip",
+      "label": "Снегурочка",
+      "points": 500,
+      "speed": 1.05,
+      "id": "woman-claus",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "vip",
+      "label": "Клоун",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-clown",
+      "props": [],
+      "height": 1.89
+    },
+    {
+      "role": "civilian",
+      "label": "Горожанин",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-coat-winter",
+      "props": [],
+      "height": 1.77
+    },
+    {
+      "role": "tough",
+      "label": "Строитель",
+      "points": 180,
+      "speed": 0.96,
+      "id": "woman-construction-worker",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "vip",
+      "label": "Ковбойша",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-cowgirl",
+      "props": [],
+      "height": 1.88
+    },
+    {
+      "role": "civilian",
+      "label": "Велосипедист",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-cyclist",
+      "props": [],
+      "height": 1.83
+    },
+    {
+      "role": "civilian",
+      "label": "Стоматолог",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-dentist",
+      "props": [
+        "mirror-mouth"
+      ],
+      "height": 1.79
+    },
+    {
+      "role": "civilian",
+      "label": "Врач",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-doctor",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "civilian",
+      "label": "Полярник",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "woman-eskimo",
+      "props": [],
+      "height": 1.88
+    },
+    {
+      "role": "civilian",
+      "label": "Исследователь",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "woman-explorer",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "civilian",
+      "label": "Фермер",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "woman-farm",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "tough",
+      "label": "Пожарный",
+      "points": 180,
+      "speed": 0.96,
+      "id": "woman-fire",
+      "props": [],
+      "height": 1.87
+    },
+    {
+      "role": "civilian",
+      "label": "Химзащита",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "woman-hazard",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "civilian",
+      "label": "Бродяга",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-homeless",
+      "props": [],
+      "height": 1.77
+    },
+    {
+      "role": "vip",
+      "label": "Судья",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-judge",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "civilian",
+      "label": "Пышка",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-large",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "tough",
+      "label": "Лесоруб",
+      "points": 180,
+      "speed": 0.96,
+      "id": "woman-lumberjack",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Горничная",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-maid",
+      "props": [],
+      "height": 1.83
+    },
+    {
+      "role": "civilian",
+      "label": "Механик",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-mechanic",
+      "props": [],
+      "height": 1.83
+    },
+    {
+      "role": "civilian",
+      "label": "Металлист",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-metalhead",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "vip",
+      "label": "Мумия",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-mummy",
+      "props": [],
+      "height": 1.78
+    },
+    {
+      "role": "police",
+      "label": "Моряк",
+      "points": 250,
+      "speed": 1.0,
+      "id": "woman-naval-officer",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "vip",
+      "label": "Ниндзя",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-ninja",
+      "props": [],
+      "height": 1.79
+    },
+    {
+      "role": "civilian",
+      "label": "Фельдшер",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-paramedic",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Пилот",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "woman-pilot",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "vip",
+      "label": "Пират",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-pirate",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "civilian",
+      "label": "Сантехник",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-plumber",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "police",
+      "label": "Коп-девушка",
+      "points": 250,
+      "speed": 1.0,
+      "id": "woman-police",
+      "props": [],
+      "height": 1.87
+    },
+    {
+      "role": "civilian",
+      "label": "Почтальон",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-post",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "vip",
+      "label": "Пещерный",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-prehistoric",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "civilian",
+      "label": "Панк",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-punk",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "civilian",
+      "label": "Гонщица",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "woman-race-car-driver",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Репортёр",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-reporter",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "civilian",
+      "label": "Учёный",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-scientist",
+      "props": [
+        "flask"
+      ],
+      "height": 1.79
+    },
+    {
+      "role": "civilian",
+      "label": "Скейтер",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-skate",
+      "props": [],
+      "height": 1.85
+    },
+    {
+      "role": "police",
+      "label": "Военный",
+      "points": 250,
+      "speed": 1.0,
+      "id": "woman-soldier",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "tough",
+      "label": "Сумоист",
+      "points": 180,
+      "speed": 0.96,
+      "id": "woman-sumo",
+      "props": [],
+      "height": 1.84
+    },
+    {
+      "role": "vip",
+      "label": "Супергерой",
+      "points": 500,
+      "speed": 1.05,
+      "id": "woman-superhero",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "civilian",
+      "label": "Пляжник",
+      "points": 100,
+      "speed": 1.0,
+      "common": false,
+      "id": "woman-swimsuit",
+      "props": [],
+      "height": 1.82
+    },
+    {
+      "role": "civilian",
+      "label": "Теннисист",
+      "points": 100,
+      "speed": 1.0,
+      "common": true,
+      "id": "woman-tennis",
+      "props": [
+        "tennis-racket.001"
+      ],
+      "height": 1.92
+    },
+    {
+      "role": "vip",
+      "label": "Викинг",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-viking",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "tough",
+      "label": "Качок",
+      "points": 180,
+      "speed": 0.96,
+      "id": "woman-weightlifter",
+      "props": [],
+      "height": 1.8
+    },
+    {
+      "role": "vip",
+      "label": "Йети",
+      "points": 500,
+      "speed": 1.05,
+      "id": "woman-yeti",
+      "props": [],
+      "height": 1.81
+    },
+    {
+      "role": "vip",
+      "label": "Зомби",
+      "points": 300,
+      "speed": 1.05,
+      "id": "woman-zombie",
+      "props": [],
+      "height": 1.81
+    }
+  ],
+  "animations": [
+    {
+      "name": "Idle",
+      "duration": 3.2,
+      "loop": true
+    },
+    {
+      "name": "IdleLook",
+      "duration": 4.0,
+      "loop": true
+    },
+    {
+      "name": "IdlePhone",
+      "duration": 3.6,
+      "loop": true
+    },
+    {
+      "name": "Walk",
+      "duration": 0.96,
+      "loop": true
+    },
+    {
+      "name": "WalkCasual",
+      "duration": 1.24,
+      "loop": true
+    },
+    {
+      "name": "Startled",
+      "duration": 0.7,
+      "loop": false
+    },
+    {
+      "name": "Cower",
+      "duration": 1.8,
+      "loop": true
+    },
+    {
+      "name": "BittenJump",
+      "duration": 0.96,
+      "loop": false
+    },
+    {
+      "name": "PanicRun",
+      "duration": 0.48,
+      "loop": true
+    },
+    {
+      "name": "ClutchRun",
+      "duration": 0.54,
+      "loop": true
+    },
+    {
+      "name": "ChaseRun",
+      "duration": 0.5,
+      "loop": true
+    },
+    {
+      "name": "PointAlert",
+      "duration": 0.85,
+      "loop": false
+    },
+    {
+      "name": "ShooKick",
+      "duration": 0.7,
+      "loop": false
+    },
+    {
+      "name": "FallDown",
+      "duration": 0.85,
+      "loop": false
+    },
+    {
+      "name": "GetUp",
+      "duration": 0.9,
+      "loop": false
+    }
+  ]
+}
