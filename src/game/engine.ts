@@ -10,10 +10,11 @@ import {
   NpcAnimName,
   PeopleManifest,
   WolfAnimName,
+  WORLD_HALF,
 } from './types';
 import { SoundEngine } from './audio';
 import { createSkyEnv } from './textures';
-import { City, CityMeta } from './city';
+import { City, CityKitManifest } from './city';
 import { BITE_CD, HOWL_CD, SNARL_CD, SNIFF_CD, WolfController } from './wolf';
 import { NpcManager } from './npcs';
 import { FxManager } from './fx';
@@ -131,10 +132,10 @@ export class GameEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#b8dcfa');
-    this.scene.fog = new THREE.Fog('#c8e4fb', 105, 340);
+    this.scene.fog = new THREE.Fog('#c8e4fb', 120, 295);
     this.scene.environment = createSkyEnv(this.renderer);
 
-    this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.15, 480);
+    this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.15, 760);
 
     // Warm crisp golden-afternoon sunlit lighting!
     const hemi = new THREE.HemisphereLight('#d9eeff', '#8f7d63', 0.96);
@@ -187,20 +188,9 @@ export class GameEngine {
       this.cb.onLoadProgress(pct, label);
     };
 
-    const loadImage = (url: string) =>
-      new Promise<HTMLImageElement | null>((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = url;
-      });
-
-    const [cityMeta, navBuffer, minimapImage, cityGltf, manifest, wolfGltf, peopleGltf] = await Promise.all([
-      fetch('./models/city_meta.json').then((r) => r.json() as Promise<CityMeta>),
-      fetch('./models/city_nav.bin').then((r) => r.arrayBuffer()),
-      loadImage('./models/city_minimap.png'),
-      loader.loadAsync('./models/city.glb', (ev) => {
+    const [kitManifest, cityGltf, manifest, wolfGltf, peopleGltf] = await Promise.all([
+      fetch('./models/city_kit.json').then((r) => r.json() as Promise<CityKitManifest>),
+      loader.loadAsync('./models/city_kit.glb', (ev) => {
         if (ev.total > 0) cityLoaded = (ev.loaded / ev.total) * 100;
         else cityLoaded = Math.min(95, cityLoaded + 6);
         report();
@@ -218,8 +208,8 @@ export class GameEngine {
       }),
     ]);
 
-    this.cb.onLoadProgress(97, 'Собираем город, скелеты и анимации…');
-    this.city = new City({ gltf: cityGltf, meta: cityMeta, navBuffer, minimapImage });
+    this.cb.onLoadProgress(97, 'Собираем город, машины и анимации…');
+    this.city = new City({ gltf: cityGltf, manifest: kitManifest });
     this.scene.add(this.city.group);
 
     const ws = this.city.wolfSpawn;
@@ -611,20 +601,25 @@ export class GameEngine {
     });
   }
 
+  private renderFrame(): void {
+    this.city?.syncSky(this.camera.position);
+    this.renderer.render(this.scene, this.camera);
+  }
+
   private loop = (now: number): void => {
     this.rafId = requestAnimationFrame(this.loop);
     const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
 
     if (this.phase === 'paused') {
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       return;
     }
 
     if (this.hitStop > 0) {
       this.hitStop -= rawDt;
       this.updateCamera(rawDt);
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       return;
     }
 
@@ -636,18 +631,18 @@ export class GameEngine {
       this.city.update(dt, this.wolf.root.position, () => {});
       this.npcs.update(dt, this.city, this.wolf.root.position, 0, true, false, false, false, undefined, undefined, () => {}, () => {});
       this.fx.update(dt, this.camera, this.width, this.height);
-      // Hero scenic orbit around the wolf standing on the sunny boulevard
+      // Hero scenic orbit around the wolf in Central Park
       const wp = this.wolf.root.position;
-      const cx = wp.x + Math.sin(this.titleAngle - 0.6) * 3.45;
-      const cz = wp.z + Math.cos(this.titleAngle - 0.6) * 3.45;
-      const cy = Math.max(this.city.getGroundY(cx, cz) + 0.9, wp.y + 1.45);
+      const cx = wp.x + Math.sin(this.titleAngle - 0.6) * 3.8;
+      const cz = wp.z + Math.cos(this.titleAngle - 0.6) * 3.8;
+      const cy = Math.max(this.city.getGroundY(cx, cz) + 0.9, wp.y + 1.5);
       this.camera.position.set(cx, cy, cz);
-      this.camera.lookAt(wp.x, wp.y + 0.72, wp.z - 0.25);
+      this.camera.lookAt(wp.x, wp.y + 0.72, wp.z - 0.35);
       if (this.cameraOverride) {
         this.camera.position.copy(this.cameraOverride.pos);
         this.camera.lookAt(this.cameraOverride.look);
       }
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       return;
     }
 
@@ -655,7 +650,7 @@ export class GameEngine {
       this.city.update(dt, this.wolf.root.position, () => {});
       this.wolf.updateIdleShowcase(dt);
       this.fx.update(dt, this.camera, this.width, this.height);
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       return;
     }
 
@@ -664,7 +659,7 @@ export class GameEngine {
     this.updateCamera(dt);
     this.updateSun();
     this.fx.update(dt, this.camera, this.width, this.height);
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
 
     this.hudAccum += dt;
     if (this.hudAccum >= 0.08) {
@@ -1050,14 +1045,10 @@ export class GameEngine {
     const ctx = this.minimapCtx;
     const size = this.minimapCanvas.width;
     const half = size / 2;
-    const meta = this.city.meta;
-    // Frame the full playable city island cleanly inside the circular minimap
-    const cxWorld = (meta.minX + meta.maxX) * 0.5;
-    const czWorld = (meta.minZ + meta.maxZ) * 0.5 + 2.0;
-    const span = Math.max(meta.maxX - meta.minX, meta.maxZ - meta.minZ) * 0.86;
+    const span = WORLD_HALF * 2 + 8;
     const scale = size / span;
-    const toMx = (wx: number) => half + (wx - cxWorld) * scale;
-    const toMz = (wz: number) => half + (wz - czWorld) * scale;
+    const toMx = (wx: number) => half + wx * scale;
+    const toMz = (wz: number) => half + wz * scale;
 
     ctx.clearRect(0, 0, size, size);
     ctx.save();
@@ -1065,18 +1056,46 @@ export class GameEngine {
     ctx.arc(half, half, half - 1, 0, Math.PI * 2);
     ctx.clip();
 
-    // Ocean backdrop
-    ctx.fillStyle = '#305692';
+    // Asphalt avenue backdrop
+    ctx.fillStyle = '#334155';
     ctx.fillRect(0, 0, size, size);
 
-    // Baked shaded top-down Synty city map
-    const mm = this.city.minimapImage;
-    if (mm && mm.complete && mm.naturalWidth > 0) {
-      const dx = toMx(meta.minX);
-      const dy = toMz(meta.minZ);
-      const dw = (meta.maxX - meta.minX) * scale;
-      const dh = (meta.maxZ - meta.minZ) * scale;
-      ctx.drawImage(mm, dx, dy, dw, dh);
+    // 3x3 city blocks
+    for (const b of this.city.blocks) {
+      ctx.fillStyle = b.isPark ? '#4f9a4b' : b.isPolice ? '#476b9e' : '#94a3b8';
+      ctx.fillRect(toMx(b.x - b.w * 0.5), toMz(b.z - b.d * 0.5), b.w * scale, b.d * scale);
+    }
+
+    // Building footprints
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.52)';
+    for (const bx of this.city.boxes) {
+      if (bx.kind !== 'building') continue;
+      ctx.fillRect(toMx(bx.minX), toMz(bx.minZ), (bx.maxX - bx.minX) * scale, (bx.maxZ - bx.minZ) * scale);
+    }
+
+    // Central Park stone plaza & fountain
+    ctx.fillStyle = '#d6d3d1';
+    ctx.beginPath();
+    ctx.arc(toMx(0), toMz(0), 7.8 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(toMx(0), toMz(0), 3.1 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Live driving cars!
+    for (const car of this.city.cars) {
+      ctx.save();
+      ctx.translate(toMx(car.mesh.position.x), toMz(car.mesh.position.z));
+      ctx.rotate(-car.yaw);
+      ctx.fillStyle = car.color;
+      ctx.strokeStyle = 'rgba(15,23,42,0.85)';
+      ctx.lineWidth = 0.8;
+      const cw = Math.max(2.6, car.halfW * 2 * scale);
+      const cl = Math.max(4.4, car.halfL * 2 * scale);
+      ctx.fillRect(-cw * 0.5, -cl * 0.5, cw, cl);
+      ctx.strokeRect(-cw * 0.5, -cl * 0.5, cw, cl);
+      ctx.restore();
     }
 
     // NPCs
