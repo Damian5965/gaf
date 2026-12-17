@@ -69,10 +69,12 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           NOTES="Готовая сборка 3D-игры «ГАВ! — Городской кусь» (без установки Node.js / npm). Распакуйте архив и запустите play-windows.bat (Windows) или play-mac-linux.command (macOS/Linux)."
           if gh release view play >/dev/null 2>&1; then
             gh release upload play gaf-play.zip --clobber
+            gh release edit play --notes "$NOTES" --latest
           else
             gh release create play gaf-play.zip \
               --target "${{ github.sha }}" \
@@ -83,6 +85,7 @@ jobs:
 
   deploy-pages:
     needs: build
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -90,8 +93,6 @@ jobs:
     steps:
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Deploy to GitHub Pages
         id: deployment
