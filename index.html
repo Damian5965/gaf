@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ГАВ! — Городской кусь</title>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="popups"></div>
+  <div id="damage-vignette"></div>
+  <div id="toast-wrap"></div>
+
+  <!-- Loading screen -->
+  <div id="screen-loading" class="overlay visible">
+    <div class="loader-card">
+      <div class="logo-badge">🐾 ГАВ!</div>
+      <div id="load-text" class="load-text">Загрузка…</div>
+      <div class="load-track"><div id="load-bar" class="load-bar"></div></div>
+    </div>
+  </div>
+
+  <!-- Title overlay floating directly over the live sunlit animated city -->
+  <div id="screen-title" class="overlay title-overlay">
+    <div class="title-box">
+      <h1 class="game-title">ГАВ!</h1>
+      <div class="game-subtitle">Городской кусь · 112 горожан · 10 анимаций волка</div>
+      <div class="title-actions">
+        <button id="btn-play-sandbox" class="btn-primary">▶ ИГРАТЬ</button>
+        <button id="btn-play-timed" class="btn-secondary">⏱ НА ВРЕМЯ (2:00)</button>
+      </div>
+      <div id="title-best" class="title-best"></div>
+      <div class="title-keys">
+        <span><b>WASD</b> бег</span>
+        <span><b>Shift</b> галоп</span>
+        <span><b>V / Alt</b> красться</span>
+        <span><b>Space / ЛКМ</b> кусь!</span>
+        <span><b>R / ПКМ</b> рык</span>
+        <span><b>E</b> вой</span>
+        <span><b>Q</b> нюх</span>
+        <span><b>C / X</b> сидеть / лежать</span>
+        <span><b>Мышь</b> камера</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active gameplay HUD -->
+  <div id="hud" class="hud">
+    <!-- Top Left: Score, Combo, Contract -->
+    <div class="hud-tl">
+      <div class="score-pill">
+        <span id="hud-score" class="score-val">0</span>
+        <span id="hud-combo" class="combo-badge hidden">×2</span>
+        <span id="hud-timer" class="timer-badge hidden">2:00</span>
+      </div>
+      <div id="hud-combo-track" class="combo-track hidden"><div id="hud-combo-bar" class="combo-bar"></div></div>
+      <div class="stat-chips">
+        <span class="chip">🦷 <b id="hud-bites">0</b></span>
+        <span class="chip">📖 <b id="hud-unique">0/112</b></span>
+        <span class="chip" title="Использованные анимации волка">🐺 <b id="hud-anims">1/10</b></span>
+      </div>
+      <div id="hud-contract" class="contract-card">
+        <div class="contract-top">
+          <span class="contract-tag">ЦЕЛЬ</span>
+          <span id="contract-prog" class="contract-prog">0/3</span>
+        </div>
+        <div id="contract-title" class="contract-title">…</div>
+      </div>
+    </div>
+
+    <!-- Top Right: Wanted Stars, Minimap, Icon Buttons -->
+    <div class="hud-tr">
+      <div class="tr-row">
+        <div id="hud-wanted" class="wanted-stars" title="Уровень розыска">☆☆☆☆☆</div>
+        <button id="btn-mute" class="icon-btn" title="Звук (M)">🔊</button>
+        <button id="btn-lock" class="icon-btn" title="Захват мыши">🎯</button>
+        <button id="btn-pause" class="icon-btn" title="Пауза (P / Esc)">⏸</button>
+      </div>
+      <canvas id="minimap" width="144" height="144"></canvas>
+      <div id="hud-status-badge" class="status-badge hidden">Скрытность</div>
+    </div>
+
+    <!-- Bottom Center: HP, Stamina, Compact Action Bar (all wolf actions/animations!) -->
+    <div class="hud-bc">
+      <div class="bars-row">
+        <div class="bar-box hp-box">
+          <span class="bar-lbl">❤</span>
+          <div class="bar-track"><div id="bar-hp" class="bar-fill hp-fill"></div></div>
+        </div>
+        <div class="bar-box st-box">
+          <span class="bar-lbl">⚡</span>
+          <div class="bar-track"><div id="bar-st" class="bar-fill st-fill"></div></div>
+        </div>
+        <div id="hud-anim-pill" class="anim-pill">01_Idle · Стоит</div>
+      </div>
+      <div class="action-bar">
+        <button class="act-btn act-bite" data-act="bite">
+          <span class="act-key">SPACE</span>
+          <span class="act-ico">🦷</span>
+          <span class="act-name">Кусь</span>
+          <div class="act-cd" id="cd-bite"></div>
+        </button>
+        <button class="act-btn" data-act="snarl">
+          <span class="act-key">R</span>
+          <span class="act-ico">😠</span>
+          <span class="act-name">Рык</span>
+          <div class="act-cd" id="cd-snarl"></div>
+        </button>
+        <button class="act-btn" data-act="howl">
+          <span class="act-key">E</span>
+          <span class="act-ico">🌕</span>
+          <span class="act-name">Вой</span>
+          <div class="act-cd" id="cd-howl"></div>
+        </button>
+        <button class="act-btn" data-act="sniff">
+          <span class="act-key">Q</span>
+          <span class="act-ico">👃</span>
+          <span class="act-name">Нюх</span>
+          <div class="act-cd" id="cd-sniff"></div>
+        </button>
+        <button class="act-btn" data-act="stealth" id="btn-stealth">
+          <span class="act-key">V</span>
+          <span class="act-ico">🥷</span>
+          <span class="act-name">Красться</span>
+        </button>
+        <button class="act-btn" data-act="sit" id="btn-sit">
+          <span class="act-key">C</span>
+          <span class="act-ico">🐕</span>
+          <span class="act-name">Сидеть</span>
+        </button>
+        <button class="act-btn" data-act="lie" id="btn-lie">
+          <span class="act-key">X</span>
+          <span class="act-ico">😴</span>
+          <span class="act-name">Лежать</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause overlay -->
+  <div id="screen-pause" class="overlay">
+    <div class="modal-card">
+      <h2>Пауза</h2>
+      <div class="modal-section">
+        <div class="sec-title">Анимации волка (<span id="pause-anim-cnt">0/10</span>)</div>
+        <div id="pause-anim-grid" class="anim-grid"></div>
+      </div>
+      <div class="modal-section">
+        <div class="sec-title">Управление и подсказки</div>
+        <ul class="help-list">
+          <li><b>Кусь сзади</b> (оранжевый круг) — полный комбо-удар и прыжок жертвы!</li>
+          <li><b>Красться (V / Alt)</b> — тихий кусь <b>×2</b> очков и меньше розыска.</li>
+          <li><b>Рык (R / ПКМ)</b> — пугает прохожих и разворачивает их спиной к тебе.</li>
+          <li><b>Вой (E)</b> — замораживает толпу вокруг и оглушает копов.</li>
+          <li><b>Нюх (Q)</b> — подсвечивает VIP, цель контракта и полицию сквозь дома.</li>
+          <li><b>Сидеть (C) / Лежать (X)</b> — маскировка «хорошего пса», быстрый сброс розыска и лечение (особенно в кустах!).</li>
+        </ul>
+      </div>
+      <div class="modal-btns">
+        <button id="btn-resume" class="btn-primary">▶ Продолжить</button>
+        <button id="btn-restart" class="btn-secondary">↻ Заново</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over overlay -->
+  <div id="screen-gameover" class="overlay">
+    <div class="modal-card">
+      <h2 id="go-title">Игра окончена!</h2>
+      <div id="go-score" class="go-score">0</div>
+      <div id="go-best" class="go-best"></div>
+      <div class="go-stats">
+        <div><span>Укусов за жопу</span><b id="go-butt">0</b></div>
+        <div><span>Тихих кусей</span><b id="go-stealth">0</b></div>
+        <div><span>VIP-жертв</span><b id="go-vip">0</b></div>
+        <div><span>Макс. комбо</span><b id="go-combo">×0</b></div>
+        <div><span>Коллекция</span><b id="go-unique">0/112</b></div>
+        <div><span>Анимации волка</span><b id="go-anims">0/10</b></div>
+      </div>
+      <div class="modal-btns">
+        <button id="btn-again" class="btn-primary">▶ Ещё раз!</button>
+        <button id="btn-switch-mode" class="btn-secondary">⏱ Другой режим</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

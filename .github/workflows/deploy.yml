@@ -1,0 +1,99 @@
+name: Build, Deploy Pages & Publish Zip
+
+on:
+  push:
+    branches:
+      - main
+      - arena/17a92630-gaf
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build game
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Package playable ZIP
+        run: |
+          rm -rf pkg gaf-play.zip
+          mkdir -p pkg
+          cp -r dist/* pkg/
+          cp play/play-windows.bat play/server.ps1 play/play-mac-linux.command play/README-PLAY.txt pkg/
+          chmod +x pkg/play-mac-linux.command
+          (cd pkg && zip -r -1 ../gaf-play.zip .)
+          ls -lh gaf-play.zip
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gaf-play-zip
+          path: gaf-play.zip
+          retention-days: 30
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download ZIP artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: gaf-play-zip
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          NOTES="Готовая сборка 3D-игры «ГАВ! — Городской кусь» (без установки Node.js / npm). Распакуйте архив и запустите play-windows.bat (Windows) или play-mac-linux.command (macOS/Linux)."
+          if gh release view play >/dev/null 2>&1; then
+            gh release upload play gaf-play.zip --clobber
+            gh release edit play --notes "$NOTES" --latest
+          else
+            gh release create play gaf-play.zip \
+              --target "${{ github.sha }}" \
+              --title "ГАВ! — Городской кусь (готовый архив)" \
+              --notes "$NOTES" \
+              --latest
+          fi
+
+  deploy-pages:
+    needs: build
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
