@@ -61302,6 +61302,898 @@ function createCityEnvironment(opts) {
 }
 
 // ============================================================
+// Бонусы, стилизованные дорожные знаки, обломки и позы носорога
+// В стиле POLYGON Mini - City Pack
+// ============================================================
+function createRhynoExtras(opts) {
+  const { THREE, scene, canvasTexture } = opts;
+
+  const EFFECT_META = {
+    magnet:  { label: 'МАГНИТ',  duration: 8.0,  color: '#38bdf8', hex: 0x38bdf8 },
+    jetpack: { label: 'ДЖЕТПАК', duration: 7.0,  color: '#ff7b29', hex: 0xff7b29 },
+    charge:  { label: 'ТАРАН',   duration: 6.5,  color: '#ff3b30', hex: 0xff3b30 },
+    double:  { label: '×2 ОЧКИ', duration: 10.0, color: '#fbbf24', hex: 0xfbbf24 },
+  };
+  const EFFECT_KEYS = ['magnet', 'jetpack', 'charge', 'double'];
+
+  // ---------------- Текстуры дорожных знаков (стиль Synty) ----------------
+  function drawHazardBorder(ctx, w, h, stripeW) {
+    ctx.save();
+    ctx.fillStyle = '#f6f2e9';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#eb631b';
+    const step = stripeW * 2;
+    for (let x = -h; x < w + h; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, h);
+      ctx.lineTo(x + stripeW, h);
+      ctx.lineTo(x + stripeW + h, 0);
+      ctx.lineTo(x + h, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawRivets(ctx, x, y, w, h, pad) {
+    ctx.fillStyle = '#474f5e';
+    for (const [rx, ry] of [
+      [x + pad, y + pad],
+      [x + w - pad, y + pad],
+      [x + pad, y + h - pad],
+      [x + w - pad, y + h - pad],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Барьер со стрелкой вверх (прыжок) или вниз (подкат)
+  function makeArrowBarrierTexture(dir) {
+    return canvasTexture(512, 256, (ctx, w, h) => {
+      // Тёмная металлическая рама
+      ctx.fillStyle = '#2b313c';
+      ctx.fillRect(0, 0, w, h);
+
+      // Полосатые оранжево-белые крылья слева и справа
+      ctx.save();
+      roundRect(ctx, 12, 12, w - 24, h - 24, 14);
+      ctx.clip();
+      drawHazardBorder(ctx, w, h, 34);
+      ctx.restore();
+
+      // Контур рамки
+      ctx.strokeStyle = '#20252e';
+      ctx.lineWidth = 10;
+      roundRect(ctx, 12, 12, w - 24, h - 24, 14);
+      ctx.stroke();
+
+      // Центральный жёлтый дорожный щит «ремонтные работы»
+      const pw = 248, ph = 200;
+      const px = (w - pw) / 2, py = (h - ph) / 2;
+      ctx.fillStyle = '#20252e';
+      roundRect(ctx, px - 10, py - 10, pw + 20, ph + 20, 22);
+      ctx.fill();
+
+      ctx.fillStyle = '#f7be1e';
+      roundRect(ctx, px, py, pw, ph, 16);
+      ctx.fill();
+
+      // Внутренняя тёмная окантовка знака
+      ctx.strokeStyle = '#232832';
+      ctx.lineWidth = 7;
+      roundRect(ctx, px + 11, py + 11, pw - 22, ph - 22, 11);
+      ctx.stroke();
+
+      // Жирная двойная стрелка (вверх / вниз)
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      if (dir === 'down') ctx.rotate(Math.PI);
+
+      // Лёгкая плоская тень в стиле low-poly
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.moveTo(0, -64);
+      ctx.lineTo(66, 6);
+      ctx.lineTo(28, 6);
+      ctx.lineTo(28, 64);
+      ctx.lineTo(-28, 64);
+      ctx.lineTo(-28, 6);
+      ctx.lineTo(-66, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#1b1f27';
+      ctx.beginPath();
+      ctx.moveTo(0, -68);
+      ctx.lineTo(64, 2);
+      ctx.lineTo(27, 2);
+      ctx.lineTo(27, 58);
+      ctx.lineTo(-27, 58);
+      ctx.lineTo(-27, 2);
+      ctx.lineTo(-64, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      drawRivets(ctx, 18, 18, w - 36, h - 36, 12);
+    });
+  }
+
+  // Высокий блок: дорожное ограждение со знаком СТОП + крупный крест ✕
+  function makeStopBlockTexture() {
+    return canvasTexture(512, 512, (ctx, w, h) => {
+      // Матовая бетонно-стальная плита
+      ctx.fillStyle = '#313845';
+      ctx.fillRect(0, 0, w, h);
+
+      // Лёгкие швы панелей
+      ctx.fillStyle = '#262c36';
+      ctx.fillRect(0, 0, w, 18);
+      ctx.fillRect(0, h - 92, w, 92);
+
+      // Жёлто-чёрный цоколь внизу
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(14, h - 80, w - 28, 66);
+      ctx.clip();
+      ctx.fillStyle = '#f6bc1d';
+      ctx.fillRect(14, h - 80, w - 28, 66);
+      ctx.fillStyle = '#1f242d';
+      for (let x = -80; x < w + 80; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, h);
+        ctx.lineTo(x + 32, h);
+        ctx.lineTo(x + 68, h - 80);
+        ctx.lineTo(x + 36, h - 80);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Угловые оранжево-белые катафоты сверху
+      ctx.fillStyle = '#f6bc1d';
+      roundRect(ctx, 26, 30, 56, 20, 6);
+      ctx.fill();
+      roundRect(ctx, w - 82, 30, 56, 20, 6);
+      ctx.fill();
+
+      // Внешняя рамка блока
+      ctx.strokeStyle = '#4a5364';
+      ctx.lineWidth = 10;
+      roundRect(ctx, 14, 14, w - 28, h - 28, 18);
+      ctx.stroke();
+
+      // Восьмиугольник СТОП
+      const cx = w / 2, cy = 228, R = 152;
+      function octagon(rad) {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI / 8) + i * (Math.PI / 4);
+          const x = cx + Math.cos(a) * rad;
+          const y = cy + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+
+      // Тёмная подложка
+      ctx.fillStyle = '#181c23';
+      octagon(R + 12);
+      ctx.fill();
+
+      // Белая кайма знака
+      ctx.fillStyle = '#f8f4ea';
+      octagon(R);
+      ctx.fill();
+
+      // Красное тело знака СТОП
+      ctx.fillStyle = '#e02424';
+      octagon(R - 16);
+      ctx.fill();
+
+      // Крупный белый крест ✕ («проезда нет»)
+      ctx.strokeStyle = '#f8f4ea';
+      ctx.lineWidth = 38;
+      ctx.lineCap = 'round';
+      const arm = 72;
+      ctx.beginPath();
+      ctx.moveTo(cx - arm, cy - arm);
+      ctx.lineTo(cx + arm, cy + arm);
+      ctx.moveTo(cx + arm, cy - arm);
+      ctx.lineTo(cx - arm, cy + arm);
+      ctx.stroke();
+
+      drawRivets(ctx, 22, 22, w - 44, h - 44, 14);
+    });
+  }
+
+  function makeHazardSideTexture() {
+    return canvasTexture(128, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#2d3440';
+      ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, h - 44, w, 44);
+      ctx.clip();
+      ctx.fillStyle = '#f6bc1d';
+      ctx.fillRect(0, h - 44, w, 44);
+      ctx.fillStyle = '#1f242d';
+      for (let x = -48; x < w + 48; x += 36) {
+        ctx.beginPath();
+        ctx.moveTo(x, h); ctx.lineTo(x + 18, h);
+        ctx.lineTo(x + 38, h - 44); ctx.lineTo(x + 20, h - 44);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
+  const upSignMat = new THREE.MeshStandardMaterial({
+    map: makeArrowBarrierTexture('up'), roughness: 0.78, metalness: 0.06, envMapIntensity: 0.45,
+  });
+  const downSignMat = new THREE.MeshStandardMaterial({
+    map: makeArrowBarrierTexture('down'), roughness: 0.78, metalness: 0.06, envMapIntensity: 0.45,
+  });
+  const stopFrontMat = new THREE.MeshStandardMaterial({
+    map: makeStopBlockTexture(), roughness: 0.80, metalness: 0.06, envMapIntensity: 0.45,
+  });
+  const blockSideMat = new THREE.MeshStandardMaterial({
+    map: makeHazardSideTexture(), roughness: 0.86, metalness: 0.08, envMapIntensity: 0.38,
+  });
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4250, roughness: 0.78, metalness: 0.25, envMapIntensity: 0.45,
+  });
+  const yellowTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xf5b91e, roughness: 0.72, metalness: 0.08, envMapIntensity: 0.4,
+  });
+  const concreteFootMat = new THREE.MeshStandardMaterial({
+    color: 0xb7b0a5, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.35,
+  });
+  const beaconAmberMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+  const obstacleBeacons = [];
+
+  function addRoadBeacon(parent, x, y, z) {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.14), yellowTrimMat);
+    base.position.set(x, y, z);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 10), beaconAmberMat);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(x, y + 0.09, z);
+    parent.add(base, lens);
+    obstacleBeacons.push(lens);
+  }
+
+  function makeLowBarrier() {
+    const g = new THREE.Group();
+    const mats = [yellowTrimMat, yellowTrimMat, yellowTrimMat, steelMat, upSignMat, steelMat];
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.86, 0.30), mats);
+    bar.position.y = 0.56;
+    bar.castShadow = true;
+    g.add(bar);
+    for (const s of [-0.78, 0.78]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.56, 0.42), steelMat);
+      leg.position.set(s, 0.28, 0);
+      g.add(leg);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.58), concreteFootMat);
+      foot.position.set(s, 0.05, 0);
+      g.add(foot);
+      addRoadBeacon(g, s, 1.03, 0);
+    }
+    return g;
+  }
+
+  function makeTallBlock() {
+    const g = new THREE.Group();
+    const mats = [blockSideMat, blockSideMat, steelMat, steelMat, stopFrontMat, steelMat];
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.02, 2.38, 0.82), mats);
+    m.position.y = 1.19;
+    m.castShadow = true;
+    g.add(m);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.12, 0.88), yellowTrimMat);
+    cap.position.y = 2.40;
+    g.add(cap);
+    return g;
+  }
+
+  function makeOverhead() {
+    const g = new THREE.Group();
+    const mats = [yellowTrimMat, yellowTrimMat, yellowTrimMat, steelMat, downSignMat, steelMat];
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.96, 0.32), mats);
+    bar.position.y = 1.66; // нижний край 1.18 м — носорог чисто проскальзывает под ним
+    bar.castShadow = true;
+    g.add(bar);
+    for (const s of [-0.94, 0.94]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.18, 0.14), steelMat);
+      post.position.set(s, 1.09, 0);
+      g.add(post);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.14, 0.44), concreteFootMat);
+      foot.position.set(s, 0.07, 0);
+      g.add(foot);
+      addRoadBeacon(g, s * 0.72, 2.18, 0);
+    }
+    return g;
+  }
+
+  // ---------------- 3D-модели пикапов ----------------
+  function makeX2Texture() {
+    return canvasTexture(256, 256, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(128, 110, 12, 128, 128, 124);
+      g.addColorStop(0, '#fff2a6');
+      g.addColorStop(0.55, '#fbbf24');
+      g.addColorStop(1, '#d97706');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(128, 128, 108, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#451a03';
+      ctx.font = '900 124px system-ui, Segoe UI, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('×2', 128, 136);
+    });
+  }
+
+  const x2FaceTex = makeX2Texture();
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe5ecf4, metalness: 0.75, roughness: 0.22 });
+  const redPickupMat = new THREE.MeshStandardMaterial({ color: 0xef233c, metalness: 0.25, roughness: 0.35, emissive: 0x45050d });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.65, roughness: 0.25, emissive: 0x5c3700 });
+  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xff6b1a, metalness: 0.3, roughness: 0.35, emissive: 0x5a1d00 });
+  const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.5, roughness: 0.45 });
+
+  function addHalo(group, colorHex) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.68, 0.045, 8, 24),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.82 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = -0.32;
+    group.add(ring);
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.62, 0.03, 8, 24),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.45 })
+    );
+    group.add(halo);
+    group.userData.ring = ring;
+    group.userData.halo = halo;
+  }
+
+  function buildJetpackMesh(withFlames) {
+    const g = new THREE.Group();
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.20), darkTrimMat);
+    g.add(pack);
+    const flames = [];
+    for (const s of [-0.20, 0.20]) {
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.62, 12), orangeMat);
+      tank.position.set(s, 0.02, -0.06);
+      g.add(tank);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), goldMat);
+      cap.position.set(s, 0.33, -0.06);
+      g.add(cap);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 12), chromeMat);
+      band.position.set(s, 0.06, -0.06);
+      g.add(band);
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.16, 10), darkTrimMat);
+      nozzle.position.set(s, -0.34, -0.06);
+      g.add(nozzle);
+      if (withFlames) {
+        const outer = new THREE.Mesh(
+          new THREE.ConeGeometry(0.13, 0.65, 10),
+          new THREE.MeshBasicMaterial({ color: 0xff6b00, transparent: true, opacity: 0.9 })
+        );
+        outer.rotation.x = Math.PI;
+        outer.position.set(s, -0.72, -0.06);
+        const inner = new THREE.Mesh(
+          new THREE.ConeGeometry(0.075, 0.42, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfff3a1 })
+        );
+        inner.rotation.x = Math.PI;
+        inner.position.set(s, -0.60, -0.06);
+        g.add(outer, inner);
+        flames.push(outer, inner);
+      }
+    }
+    const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.06, 0.18), goldMat);
+    wingL.position.set(-0.42, 0.05, -0.06); wingL.rotation.z = 0.25;
+    const wingR = wingL.clone();
+    wingR.position.x = 0.42; wingR.rotation.z = -0.25;
+    g.add(wingL, wingR);
+    g.userData.flames = flames;
+    return g;
+  }
+
+  function makePickupMesh(type) {
+    const g = new THREE.Group();
+    const inner = new THREE.Group();
+    g.add(inner);
+    g.userData.inner = inner;
+
+    if (type === 'magnet') {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.11, 10, 18, Math.PI), redPickupMat);
+      arch.position.y = 0.08;
+      inner.add(arch);
+      for (const s of [-0.28, 0.28]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 10), redPickupMat);
+        leg.position.set(s, -0.06, 0);
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.18, 10), chromeMat);
+        tip.position.set(s, -0.26, 0);
+        inner.add(leg, tip);
+      }
+      inner.rotation.z = 0.22;
+      addHalo(g, EFFECT_META.magnet.hex);
+    } else if (type === 'jetpack') {
+      const jp = buildJetpackMesh(false);
+      jp.scale.setScalar(0.95);
+      jp.rotation.x = 0.2;
+      inner.add(jp);
+      addHalo(g, EFFECT_META.jetpack.hex);
+    } else if (type === 'charge') {
+      // Светящийся рог тарана в металлическом кольце
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.075, 10, 18), darkTrimMat);
+      inner.add(ring);
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.72, 10), goldMat);
+      horn.rotation.z = -0.35;
+      horn.rotation.x = 0.25;
+      horn.position.set(0.06, 0.06, 0.08);
+      inner.add(horn);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.12, 10), redPickupMat);
+      collar.rotation.copy(horn.rotation);
+      collar.position.set(-0.04, -0.22, 0);
+      inner.add(collar);
+      addHalo(g, EFFECT_META.charge.hex);
+    } else {
+      // Медаль ×2
+      const faceMat = new THREE.MeshStandardMaterial({ map: x2FaceTex, metalness: 0.45, roughness: 0.25, emissive: 0x3b2400 });
+      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.14, 24), [goldMat, faceMat, faceMat]);
+      coin.rotation.x = Math.PI / 2;
+      inner.add(coin);
+      addHalo(g, EFFECT_META.double.hex);
+    }
+
+    g.visible = false;
+    scene.add(g);
+    return g;
+  }
+
+  const pickups = [];
+  for (const type of EFFECT_KEYS) {
+    for (let i = 0; i < 3; i++) {
+      pickups.push({ type, group: makePickupMesh(type), active: false, phase: Math.random() * Math.PI * 2, baseY: 1.15 });
+    }
+  }
+
+  function spawnPickup(type, x, z, y) {
+    const p = pickups.find(it => !it.active && it.type === type);
+    if (!p) return false;
+    p.active = true;
+    p.baseY = y !== undefined ? y : 1.15;
+    p.group.visible = true;
+    p.group.position.set(x, p.baseY, z);
+    return true;
+  }
+
+  function clearPickups() {
+    for (const p of pickups) { p.active = false; p.group.visible = false; }
+  }
+
+  // ---------------- Обломки при разрушении препятствия ----------------
+  const debrisColors = [0xf7be1e, 0xeb631b, 0x313845, 0xf6f2e9, 0xe02424];
+  const debrisMats = debrisColors.map(c => new THREE.MeshLambertMaterial({ color: c }));
+  const debrisGeo = new THREE.BoxGeometry(0.38, 0.28, 0.24);
+  const debris = [];
+  for (let i = 0; i < 42; i++) {
+    const m = new THREE.Mesh(debrisGeo, debrisMats[i % debrisMats.length]);
+    m.visible = false;
+    scene.add(m);
+    debris.push({
+      mesh: m,
+      vx: 0, vy: 0, vz: 0,
+      rx: 0, ry: 0,
+      life: 0,
+    });
+  }
+  function spawnDebris(x, y, z, colorBias) {
+    let spawned = 0;
+    for (const d of debris) {
+      if (d.life > 0) continue;
+      d.life = 0.75 + Math.random() * 0.35;
+      d.mesh.visible = true;
+      d.mesh.position.set(x + (Math.random() - 0.5) * 1.4, y + Math.random() * 0.9, z);
+      d.mesh.scale.set(0.7 + Math.random() * 0.9, 0.6 + Math.random() * 0.9, 0.6 + Math.random() * 0.8);
+      if (colorBias === 'tall' && spawned % 2 === 0) d.mesh.material = debrisMats[4];
+      else d.mesh.material = debrisMats[(spawned + Math.floor(Math.random() * 4)) % 4];
+      const ang = (Math.random() - 0.5) * Math.PI * 1.4;
+      const spd = 6 + Math.random() * 9;
+      d.vx = Math.sin(ang) * spd;
+      d.vy = 5 + Math.random() * 7.5;
+      d.vz = -Math.abs(Math.cos(ang)) * spd - 6; // разлетаются вперёд от удара рогом!
+      d.rx = (Math.random() - 0.5) * 14;
+      d.ry = (Math.random() - 0.5) * 14;
+      if (++spawned >= 10) break;
+    }
+  }
+  function clearDebris() {
+    for (const d of debris) { d.life = 0; d.mesh.visible = false; }
+  }
+
+  // Пыль подката и дым джетпака
+  const puffGeo = new THREE.SphereGeometry(0.16, 7, 6);
+  const puffMat = new THREE.MeshBasicMaterial({ color: 0xe9eef4, transparent: true, opacity: 0.7 });
+  const puffs = [];
+  for (let i = 0; i < 24; i++) {
+    const m = new THREE.Mesh(puffGeo, puffMat.clone());
+    m.visible = false;
+    scene.add(m);
+    puffs.push({ mesh: m, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.35 });
+  }
+  let puffAcc = 0;
+  function emitPuff(x, y, z, colorHex, vzExtra) {
+    const p = puffs.find(it => it.life <= 0);
+    if (!p) return;
+    p.maxLife = 0.28 + Math.random() * 0.16;
+    p.life = p.maxLife;
+    p.mesh.visible = true;
+    p.mesh.material.color.setHex(colorHex || 0xe5ebf2);
+    p.mesh.material.opacity = 0.65;
+    p.mesh.position.set(x + (Math.random() - 0.5) * 0.35, y, z);
+    p.mesh.scale.setScalar(0.6 + Math.random() * 0.5);
+    p.vx = (Math.random() - 0.5) * 1.6;
+    p.vy = 0.6 + Math.random() * 1.2;
+    p.vz = 4.5 + (vzExtra || 0);
+  }
+  function clearPuffs() {
+    for (const p of puffs) { p.life = 0; p.mesh.visible = false; }
+  }
+
+  // ---------------- Обвесы и ауры на самом носороге ----------------
+  const playerFx = {
+    jetpack: null,
+    flames: [],
+    hornAura: null,
+    magnetRing: null,
+    magnetRing2: null,
+    chargeRing: null,
+    doubleRing: null,
+  };
+  const bones = {};
+
+  function attachToPlayer(player, modelHolder, model) {
+    if (model) {
+      model.traverse(o => {
+        if (o.isBone && o.name) bones[o.name] = o;
+      });
+    }
+
+    // Джетпак на спину (кость Chest, спина дождевика z ≈ -0.20)
+    const jp = buildJetpackMesh(true);
+    jp.scale.setScalar(0.50);
+    jp.position.set(0, 0.02, -0.24);
+    jp.rotation.x = 0.08;
+    jp.visible = false;
+    (bones.Chest || modelHolder).add(jp);
+    playerFx.jetpack = jp;
+    playerFx.flames = jp.userData.flames || [];
+
+    // Огненный конус-аура на роге (относительно Head (0,0.54,0): рог y≈0.18..0.46, z≈0.30)
+    const hornAura = new THREE.Mesh(
+      new THREE.ConeGeometry(0.12, 0.38, 12, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xff5a1f, transparent: true, opacity: 0.78,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+      })
+    );
+    hornAura.rotation.x = 0.22;
+    hornAura.position.set(0, 0.34, 0.31);
+    hornAura.visible = false;
+    (bones.Head || modelHolder).add(hornAura);
+    playerFx.hornAura = hornAura;
+
+    // Кольца магнита, тарана и ×2 вокруг player
+    const mRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.05, 0.035, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, depthWrite: false })
+    );
+    mRing.rotation.x = Math.PI / 2;
+    mRing.position.y = 0.95;
+    mRing.visible = false;
+    const mRing2 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.45, 0.022, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.35, depthWrite: false })
+    );
+    mRing2.rotation.x = Math.PI / 2;
+    mRing2.position.y = 0.95;
+    mRing2.visible = false;
+    player.add(mRing, mRing2);
+    playerFx.magnetRing = mRing;
+    playerFx.magnetRing2 = mRing2;
+
+    const cRing = new THREE.Mesh(
+      new THREE.ConeGeometry(1.18, 2.2, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xff6b1a, transparent: true, opacity: 0.32,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+      })
+    );
+    cRing.rotation.x = -Math.PI / 2; // остриё в -Z (вперёд по направлению бега)
+    cRing.position.set(0, 0.95, -0.55);
+    cRing.visible = false;
+    player.add(cRing);
+    playerFx.chargeRing = cRing;
+
+    const dRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.75, 0.96, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xfbbf24, transparent: true, opacity: 0.62,
+        side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    dRing.rotation.x = -Math.PI / 2;
+    dRing.position.y = 0.04;
+    dRing.visible = false;
+    player.add(dRing);
+    playerFx.doubleRing = dRing;
+  }
+
+  // ---------------- Позы скелета поверх анимации (без сплющивания!) ----------------
+  const _q = new THREE.Quaternion();
+  const _e = new THREE.Euler(0, 0, 0, 'XYZ');
+  let slideBlend = 0, jetBlend = 0, chargeBlend = 0;
+
+  function slerpBone(name, rx, ry, rz, w) {
+    const b = bones[name];
+    if (!b || w <= 0.001) return;
+    _e.set(rx, ry, rz, 'XYZ');
+    _q.setFromEuler(_e);
+    b.quaternion.slerp(_q, Math.min(1, w));
+  }
+
+  // Поза 1: естественный низкий присед-подкат (голова ниже 1.12 м, ступни >= 0)
+  // Поза 2: полёт на джетпаке
+  // Поза 3: наклонённая голова и рог вперёд для тарана (ноги продолжают бежать!)
+  function applyPose(dt, modelHolder, { sliding, onGround, jetpacking, charging, inGame, elapsed, playerX, jumpY }) {
+    const wantSlide = inGame && sliding && !jetpacking;
+    const wantJet = inGame && jetpacking;
+    const wantCharge = inGame && charging && !jetpacking && !wantSlide;
+
+    slideBlend = THREE.MathUtils.damp(slideBlend, wantSlide ? 1 : 0, wantSlide ? 18 : 14, dt);
+    jetBlend = THREE.MathUtils.damp(jetBlend, wantJet ? 1 : 0, 10, dt);
+    chargeBlend = THREE.MathUtils.damp(chargeBlend, wantCharge ? 1 : 0, 14, dt);
+
+    // Никакого уродливого сплющивания scale.y!
+    modelHolder.scale.set(1, 1, 1);
+
+    const hasRig = !!bones.Hips;
+    if (hasRig) {
+      modelHolder.rotation.x = 0;
+      modelHolder.position.y = 0;
+
+      // 1. Таран рогом (только верх корпуса и голова — бегущие ноги не уходят в асфальт!)
+      if (chargeBlend > 0.01) {
+        const w = chargeBlend;
+        slerpBone('Spine', 0.24, 0, 0, w);
+        slerpBone('Chest', 0.28, 0, 0, w);
+        slerpBone('Neck', 0.10, 0, 0, w);
+        slerpBone('Head', 0.18, 0, 0, w); // рог направлен вперёд на уровне барьера
+        slerpBone('UpperArm_L', 0.1, 0.72, -0.80, w * 0.7);
+        slerpBone('UpperArm_R', 0.1, -0.72, 0.80, w * 0.7);
+      }
+
+      // 2. Низкий атлетичный подкат (бейсбольный слайд: передняя нога вытянута,
+      //    заднее колено согнуто, корпус в глубоком естественном наклоне, руки назад)
+      if (slideBlend > 0.01) {
+        const w = slideBlend;
+        const bob = Math.sin(elapsed * 26) * 0.004;
+        bones.Hips.position.y = THREE.MathUtils.lerp(bones.Hips.position.y, 0.145 + bob, w);
+        slerpBone('Hips', 0.22, 0.08, 0, w);
+        slerpBone('Spine', 0.50, 0, 0, w);
+        slerpBone('Chest', 0.58, 0, 0, w);
+        slerpBone('Neck', -0.22, 0, 0, w);
+        slerpBone('Head', -0.34, -0.06, 0, w); // смотрит вперёд из-под барьера
+
+        // Левая нога — опорная впереди, слегка согнута в колене
+        slerpBone('Thigh_L', -1.24, 0.06, -0.05, w);
+        slerpBone('Shin_L', 0.42, 0, 0, w);
+        slerpBone('Foot_L', -0.25, 0, 0, w);
+
+        // Правая нога — подобрана сзади
+        slerpBone('Thigh_R', 0.18, -0.10, 0.08, w);
+        slerpBone('Shin_R', 1.62, 0, 0, w);
+        slerpBone('Foot_R', 0.35, 0, 0, w);
+
+        // Руки отведены назад и чуть в стороны для баланса
+        slerpBone('UpperArm_L', 0.14, 0.96, -0.82, w);
+        slerpBone('Forearm_L', 0, -0.42, 0, w);
+        slerpBone('UpperArm_R', 0.14, -0.96, 0.82, w);
+        slerpBone('Forearm_R', 0, 0.42, 0, w);
+      }
+
+      // 3. Полёт на джетпаке (геройский наклон вперёд, ноги слегка подогнуты)
+      if (jetBlend > 0.01) {
+        const w = jetBlend;
+        const sway = Math.sin(elapsed * 5.2) * 0.05;
+        bones.Hips.position.y = THREE.MathUtils.lerp(bones.Hips.position.y, 0.285, w);
+        slerpBone('Hips', 0.36, 0, sway * 0.4, w);
+        slerpBone('Spine', 0.18, 0, 0, w);
+        slerpBone('Chest', 0.16, 0, 0, w);
+        slerpBone('Neck', -0.22, 0, 0, w);
+        slerpBone('Head', -0.30, 0, 0, w);
+
+        slerpBone('Thigh_L', 0.20 + sway, 0, -0.06, w);
+        slerpBone('Shin_L', 0.46, 0, 0, w);
+        slerpBone('Foot_L', 0.35, 0, 0, w);
+
+        slerpBone('Thigh_R', 0.44 - sway, 0, 0.06, w);
+        slerpBone('Shin_R', 0.84, 0, 0, w);
+        slerpBone('Foot_R', 0.42, 0, 0, w);
+
+        slerpBone('UpperArm_L', 0.06, 0.72, -0.82, w);
+        slerpBone('Forearm_L', 0, -0.32, 0, w);
+        slerpBone('UpperArm_R', 0.06, -0.72, 0.82, w);
+        slerpBone('Forearm_R', 0, 0.32, 0, w);
+      }
+    } else {
+      // Запасной персонаж без скелета
+      modelHolder.rotation.x = THREE.MathUtils.damp(
+        modelHolder.rotation.x,
+        wantSlide ? -0.95 : (wantJet ? -0.55 : (wantCharge ? -0.35 : 0)),
+        12, dt
+      );
+      modelHolder.position.y = THREE.MathUtils.damp(modelHolder.position.y, wantSlide ? 0.18 : 0, 12, dt);
+    }
+
+    // Частицы пыли при подкате и дыма/искр при джетпаке и таране
+    puffAcc += dt;
+    if (wantSlide && onGround && puffAcc > 0.045) {
+      puffAcc = 0;
+      emitPuff(playerX, 0.14, 0.35, 0xd8dfe8, 2);
+    } else if (wantJet && puffAcc > 0.04) {
+      puffAcc = 0;
+      emitPuff(playerX - 0.18, jumpY + 0.35, 0.45, 0xffd199, 6);
+      emitPuff(playerX + 0.18, jumpY + 0.35, 0.45, 0xf2f5f8, 6);
+    } else if (wantCharge && onGround && puffAcc > 0.04) {
+      puffAcc = 0;
+      emitPuff(playerX, 0.18, 0.35, 0xffa94d, 7);
+    }
+  }
+
+  function resetPoses() {
+    slideBlend = 0;
+    jetBlend = 0;
+    chargeBlend = 0;
+  }
+
+  function updateVisuals(dt, dz, elapsed, effects, inGame) {
+    // Мигание оранжевых фонариков на дорожных барьерах
+    const blink = Math.sin(elapsed * 7.5) > 0;
+    beaconAmberMat.color.setHex(blink ? 0xffc300 : 0x8f4e00);
+
+    // Анимация и движение пикапов
+    for (const p of pickups) {
+      if (!p.active) continue;
+      p.group.position.z += dz;
+      p.group.position.y = p.baseY + Math.sin(elapsed * 3.1 + p.phase) * 0.14;
+      p.group.userData.inner.rotation.y += dt * 2.4;
+      p.group.userData.halo.rotation.y -= dt * 1.8;
+      p.group.userData.halo.rotation.x = Math.sin(elapsed * 2.2 + p.phase) * 0.4;
+      const sc = 1 + Math.sin(elapsed * 4.5 + p.phase) * 0.08;
+      p.group.userData.ring.scale.setScalar(sc);
+      if (p.group.position.z > 14) { p.active = false; p.group.visible = false; }
+    }
+
+    // Обломки
+    for (const d of debris) {
+      if (d.life <= 0) continue;
+      d.life -= dt;
+      d.mesh.position.x += d.vx * dt;
+      d.mesh.position.y += d.vy * dt;
+      d.mesh.position.z += (d.vz + dz / Math.max(dt, 0.001) * 0.15) * dt;
+      d.vy -= 26 * dt;
+      if (d.mesh.position.y < 0.14) {
+        d.mesh.position.y = 0.14;
+        d.vy = Math.abs(d.vy) * 0.35;
+        d.vx *= 0.8;
+      }
+      d.mesh.rotation.x += d.rx * dt;
+      d.mesh.rotation.y += d.ry * dt;
+      if (d.life < 0.25) d.mesh.scale.multiplyScalar(0.92);
+      if (d.life <= 0) d.mesh.visible = false;
+    }
+
+    // Пыль / дым
+    for (const p of puffs) {
+      if (p.life <= 0) continue;
+      p.life -= dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      const t = Math.max(0, p.life / p.maxLife);
+      p.mesh.scale.setScalar(1.4 - t * 0.6);
+      p.mesh.material.opacity = t * 0.55;
+      if (p.life <= 0) p.mesh.visible = false;
+    }
+
+    // Обвесы на носороге
+    if (playerFx.jetpack) {
+      const on = inGame && effects.jetpack > 0;
+      playerFx.jetpack.visible = on;
+      if (on) {
+        const flick = 0.82 + Math.sin(elapsed * 48) * 0.24 + Math.cos(elapsed * 31) * 0.12;
+        for (const fl of playerFx.flames) fl.scale.set(1, flick, 1);
+      }
+    }
+    if (playerFx.hornAura) {
+      const on = inGame && effects.charge > 0;
+      playerFx.hornAura.visible = on;
+      playerFx.chargeRing.visible = on;
+      if (on) {
+        const pulse = 1 + Math.sin(elapsed * 22) * 0.14;
+        playerFx.hornAura.scale.set(pulse, pulse, pulse);
+        playerFx.chargeRing.rotation.z += dt * 7;
+        playerFx.chargeRing.scale.set(1 + Math.sin(elapsed * 18) * 0.08, 1, 1 + Math.sin(elapsed * 18) * 0.08);
+      }
+    }
+    if (playerFx.magnetRing) {
+      const on = inGame && effects.magnet > 0;
+      playerFx.magnetRing.visible = on;
+      playerFx.magnetRing2.visible = on;
+      if (on) {
+        const ph = (elapsed * 1.9) % 1;
+        playerFx.magnetRing.scale.setScalar(0.75 + ph * 0.65);
+        playerFx.magnetRing.material.opacity = (1 - ph) * 0.72;
+        const ph2 = (elapsed * 1.9 + 0.5) % 1;
+        playerFx.magnetRing2.scale.setScalar(0.75 + ph2 * 0.85);
+        playerFx.magnetRing2.material.opacity = (1 - ph2) * 0.45;
+      }
+    }
+    if (playerFx.doubleRing) {
+      const on = inGame && effects.double > 0;
+      playerFx.doubleRing.visible = on;
+      if (on) {
+        const sc = 1 + Math.sin(elapsed * 6.5) * 0.08;
+        playerFx.doubleRing.scale.setScalar(sc);
+      }
+    }
+  }
+
+  return {
+    EFFECT_META,
+    EFFECT_KEYS,
+    pickups,
+    bones,
+    makeLowBarrier,
+    makeTallBlock,
+    makeOverhead,
+    spawnPickup,
+    clearPickups,
+    spawnDebris,
+    clearDebris,
+    clearPuffs,
+    attachToPlayer,
+    applyPose,
+    resetPoses,
+    updateVisuals,
+    getBlends() { return { slideBlend, jetBlend, chargeBlend }; },
+  };
+}
+
+// ============================================================
 // RHYNO RUN — эндлесс-раннер в стиле Subway Surfers
 // Персонаж: rhino-all-animations.glb (RhinoMascot)
 // Собираемый предмет: красная руна из Vector.svg, выдавленная в 3D
@@ -61316,6 +62208,8 @@ const DESPAWN_Z = 14;
 const GRAVITY = 32;
 const JUMP_VEL = 11.5;
 const RUNE_COLOR = 0xed131c;
+const MAX_LIVES = 3;
+const JET_Y = 4.6;
 
 // Пути из Vector.svg (viewBox 378x378)
 const FRAME_D = 'M0 377.858H377.884V0H0V377.858ZM66.8367 66.8489H311.048V311.03H66.8367V66.8489Z';
@@ -61341,11 +62235,15 @@ addEventListener('unhandledrejection', e => { if (state === 'loading') showFatal
 
 // ---------------- Состояние игры ----------------
 let state = 'loading'; // loading | menu | playing | paused | over
-let speed = 0, distance = 0, runesCollected = 0, score = 0;
+let speed = 0, distance = 0, bonusScore = 0, runesCollected = 0, score = 0;
 let best = +(store.get('rhyno-run-best') || 0);
+let lives = MAX_LIVES, invulnTimer = 0;
+const effects = { magnet: 0, jetpack: 0, charge: 0, double: 0 };
+let wasJetpacking = false, wasCharging = false;
+let nextPickupRows = 4, lastPickupType = '', jetRuneAcc = 0, jetRuneLane = 1;
 let laneIndex = 1, playerX = 0, jumpY = 0, vy = 0, onGround = true;
 let slideTimer = 0, spawnAcc = 0, spawnCount = 0, milestone = 250;
-let shake = 0, elapsed = 0;
+let shake = 0, elapsed = 0, camLookY = 1.2;
 const elScore = () => document.getElementById('score-value');
 
 // ---------------- Звук (WebAudio, без файлов) ----------------
@@ -61384,6 +62282,10 @@ const sfx = {
   slide() { this.noise(0.25, 0.12, 500); },
   lane() { this.noise(0.08, 0.06, 1200); },
   crash() { this.noise(0.4, 0.35, 400); this.tone(90, 0.5, 'sine', 0.3, 40); },
+  hit() { this.noise(0.24, 0.28, 520); this.tone(165, 0.22, 'sawtooth', 0.16, 65); },
+  powerup() { [523, 659, 880, 1175].forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.18, null, i * 0.055)); },
+  jet() { this.noise(0.38, 0.22, 1100); this.tone(240, 0.35, 'sawtooth', 0.12, 740); },
+  smash() { this.noise(0.20, 0.28, 950); this.tone(190, 0.14, 'square', 0.12, 75); },
   milestone() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.16, null, i * 0.08)); },
   click() { this.tone(600, 0.06, 'square', 0.08); },
 };
@@ -61957,8 +62859,8 @@ blobShadow.renderOrder = 2;
 scene.add(blobShadow);
 function updateBlobShadow() {
   blobShadow.position.set(playerX, 0.02, 0);
-  blobShadow.scale.setScalar(1 + jumpY * 0.2);
-  blobShadow.material.opacity = Math.max(0, 0.9 - jumpY * 0.45);
+  blobShadow.scale.setScalar(Math.min(1.65, 1 + jumpY * 0.14));
+  blobShadow.material.opacity = Math.max(0.18, 0.9 - jumpY * 0.22);
 }
 
 // ---------------- Руны (3D, из Vector.svg) ----------------
@@ -61974,7 +62876,7 @@ const runeGlyphMat = new THREE.MeshStandardMaterial({
 });
 const glowTex = makeGlowTexture();
 const runes = [];
-for (let i = 0; i < 70; i++) {
+for (let i = 0; i < 120; i++) {
   const g = new THREE.Group();
   const frameMesh = new THREE.Mesh(runeGeos.frameGeo, runeFrameMat);
   frameMesh.castShadow = false;
@@ -61999,7 +62901,7 @@ function spawnRune(x, y, z) {
 function collectRune(r) {
   r.active = false;
   r.group.visible = false;
-  runesCollected++;
+  runesCollected += effects.double > 0 ? 2 : 1;
   burst(r.group.position);
   sfx.collect();
   const el = document.getElementById('rune-count');
@@ -62037,44 +62939,108 @@ function burst(at) {
   b.pts.geometry.attributes.position.needsUpdate = true;
 }
 
-// ---------------- Препятствия ----------------
-const stripeTex = makeStripeTexture();
-const stripeMat = new THREE.MeshStandardMaterial({ map: stripeTex, roughness: 0.6 });
-const darkMat = new THREE.MeshStandardMaterial({ color: 0x232833, roughness: 0.55, metalness: 0.4 });
-const blockFrontMat = new THREE.MeshStandardMaterial({ map: makeBlockFrontTexture(), roughness: 0.55, metalness: 0.3 });
-const legMat = new THREE.MeshStandardMaterial({ color: 0x39404e, roughness: 0.5, metalness: 0.6 });
+// ---------------- Бонусы, дорожные знаки и позы носорога ----------------
+const extras = createRhynoExtras({ THREE, scene, canvasTexture });
 
-function makeLowBarrier() {
-  const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.85, 0.4), stripeMat);
-  bar.position.y = 0.55; bar.castShadow = true; g.add(bar);
-  for (const s of [-0.8, 0.8]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.5), legMat);
-    leg.position.set(s, 0.27, 0); g.add(leg);
+const FX_ICONS = {
+  magnet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M4 4h4M16 4h4" stroke="#fff"/></svg>',
+  jetpack: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="6" height="12" rx="3"/><rect x="14" y="4" width="6" height="12" rx="3"/><path d="M5 17l2 4 2-4zM15 17l2 4 2-4z" fill="#fde047"/></svg>',
+  charge: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 11-13h-6z"/></svg>',
+  double: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#2b1400">2</text></svg>',
+};
+const fxEls = {};
+function renderLives(lostIdx) {
+  const nodes = document.querySelectorAll('#lives-pill .heart');
+  for (let i = 0; i < nodes.length; i++) {
+    const h = nodes[i];
+    h.classList.toggle('lost', i >= lives);
+    h.classList.remove('hit');
+    if (lostIdx === i) { void h.offsetWidth; h.classList.add('hit'); }
   }
-  return g;
 }
-function makeTallBlock() {
-  const mats = [darkMat, darkMat, darkMat, darkMat, blockFrontMat, darkMat];
-  const m = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.4, 0.8), mats);
-  m.position.y = 1.2; m.castShadow = true;
-  const g = new THREE.Group(); g.add(m);
-  return g;
-}
-function makeOverhead() {
-  const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.95, 0.4), stripeMat);
-  bar.position.y = 1.62; bar.castShadow = true; g.add(bar);
-  for (const s of [-0.95, 0.95]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.1, 0.12), legMat);
-    post.position.set(s, 1.05, 0); g.add(post);
+function updateEffectsHud() {
+  const host = document.getElementById('effects-hud');
+  if (host) {
+    for (const key of extras.EFFECT_KEYS) {
+      const rem = effects[key];
+      const meta = extras.EFFECT_META[key];
+      let rec = fxEls[key];
+      if (rem > 0) {
+        if (!rec) {
+          const el = document.createElement('div');
+          el.className = 'fx-pill';
+          el.style.borderColor = meta.color + '88';
+          const head = document.createElement('div');
+          head.className = 'fx-head';
+          head.style.color = meta.color;
+          const name = document.createElement('span');
+          name.className = 'fx-name';
+          name.innerHTML = `<span class="fx-icon">${FX_ICONS[key]}</span><span>${meta.label}</span>`;
+          const time = document.createElement('span');
+          time.className = 'fx-time';
+          head.appendChild(name); head.appendChild(time);
+          const track = document.createElement('div');
+          track.className = 'fx-track';
+          const fill = document.createElement('div');
+          fill.className = 'fx-fill';
+          fill.style.background = meta.color;
+          track.appendChild(fill);
+          el.appendChild(head); el.appendChild(track);
+          host.appendChild(el);
+          rec = fxEls[key] = { el, time, fill };
+        }
+        rec.el.classList.remove('hidden');
+        rec.el.classList.toggle('expiring', rem <= 2.2);
+        rec.time.textContent = rem.toFixed(1) + ' с';
+        rec.fill.style.width = Math.max(0, Math.min(100, (rem / meta.duration) * 100)).toFixed(1) + '%';
+      } else if (rec) {
+        rec.el.classList.add('hidden');
+        rec.el.classList.remove('expiring');
+      }
+    }
   }
-  return g;
+  const mult = document.getElementById('score-mult');
+  if (mult) mult.classList.toggle('hidden', effects.double <= 0);
 }
+function activateEffect(type) {
+  const meta = extras.EFFECT_META[type];
+  if (!meta) return;
+  effects[type] = meta.duration;
+  if (type === 'jetpack') {
+    onGround = false; slideTimer = 0; vy = 0;
+    jetRuneLane = laneIndex; jetRuneAcc = 0;
+    for (let k = 0; k < 6; k++) spawnRune(LANES[jetRuneLane], JET_Y + 0.85, -26 - k * 2.8);
+    sfx.jet();
+    showToast('🚀 Джетпак!');
+  } else if (type === 'magnet') {
+    sfx.powerup();
+    showToast('🧲 Магнит рун!');
+  } else if (type === 'charge') {
+    sfx.powerup();
+    showToast('🔥 Таран рогом!');
+  } else if (type === 'double') {
+    sfx.powerup();
+    showToast('⭐ ×2 очки и руны!');
+  }
+  updateEffectsHud();
+}
+function clearLaneObstacles(laneX, zMin, zMax) {
+  for (const key of Object.keys(obstaclePools)) {
+    for (const o of obstaclePools[key].items) {
+      if (!o.active) continue;
+      const z = o.group.position.z;
+      if (z >= zMin && z <= zMax && Math.abs(o.group.position.x - laneX) < 1.3) {
+        o.active = false; o.group.visible = false;
+      }
+    }
+  }
+}
+
+// ---------------- Препятствия (стилизованные дорожные знаки) ----------------
 const obstaclePools = {
-  low: { make: makeLowBarrier, items: [] },
-  tall: { make: makeTallBlock, items: [] },
-  overhead: { make: makeOverhead, items: [] },
+  low: { make: extras.makeLowBarrier, items: [] },
+  tall: { make: extras.makeTallBlock, items: [] },
+  overhead: { make: extras.makeOverhead, items: [] },
 };
 for (const key of Object.keys(obstaclePools)) {
   for (let i = 0; i < 14; i++) {
@@ -62095,6 +63061,16 @@ function clearField() {
   for (const r of runes) { r.active = false; r.group.visible = false; }
   for (const key of Object.keys(obstaclePools))
     for (const o of obstaclePools[key].items) { o.active = false; o.group.visible = false; }
+  extras.clearPickups();
+  extras.clearDebris();
+  extras.clearPuffs();
+  extras.resetPoses();
+  for (const k of extras.EFFECT_KEYS) effects[k] = 0;
+  invulnTimer = 0;
+  wasJetpacking = false;
+  wasCharging = false;
+  modelHolder.visible = true;
+  updateEffectsHud();
 }
 
 // ---------------- Персонаж ----------------
@@ -62160,6 +63136,7 @@ const onModelLoaded = gltf => {
   model.rotation.y = Math.PI; // в модели персонаж смотрит в +Z, а бежим мы в -Z
   model.traverse(o => { if (o.isMesh) o.castShadow = true; });
   modelHolder.add(model);
+  extras.attachToPlayer(player, modelHolder, model);
   mixer = new THREE.AnimationMixer(model);
   for (const clip of gltf.animations) animClips[clip.name] = clip;
   characterReady = true;
@@ -62213,7 +63190,10 @@ const onModelError = err => {
 };
 
 function useFallbackCharacter() {
-  if (!characterReady) modelHolder.add(makeFallbackCharacter());
+  if (!characterReady) {
+    modelHolder.add(makeFallbackCharacter());
+    extras.attachToPlayer(player, modelHolder, null);
+  }
   characterReady = true;
   finishLoading();
   showToast('Модель не загрузилась — играю запасным носорогом');
@@ -62237,24 +63217,37 @@ function finishLoading() {
 }
 
 // ---------------- Генерация рядов ----------------
+function maybeSpawnPickup(lane, z) {
+  if (--nextPickupRows > 0) return;
+  const pool = extras.EFFECT_KEYS.filter(k => k !== lastPickupType && !(k === 'jetpack' && effects.jetpack > 0));
+  const pick = pool[Math.floor(Math.random() * pool.length)] || 'magnet';
+  if (extras.spawnPickup(pick, LANES[lane], z, 1.2)) {
+    lastPickupType = pick;
+    nextPickupRows = 6 + Math.floor(Math.random() * 4);
+  }
+}
 function spawnRow() {
   spawnCount++;
   const z = SPAWN_Z - Math.random() * 4;
   const roll = Math.random();
+  let safeLane = 1;
 
   if (spawnCount <= 3 || roll < 0.22) {
     // Линия рун по одной полосе
     const lane = Math.floor(Math.random() * 3);
+    safeLane = lane;
     for (let k = 0; k < 6; k++) spawnRune(LANES[lane], 1.0, z - k * 2.7);
   } else if (roll < 0.38) {
     // Дуга рун над низким барьером
     const lane = Math.floor(Math.random() * 3);
+    safeLane = (lane + 1) % 3;
     spawnObstacle('low', lane, z);
     const hs = [1.0, 1.55, 1.85, 1.55, 1.0];
     for (let k = 0; k < 5; k++) spawnRune(LANES[lane], hs[k], z + 5.4 - k * 2.7);
   } else if (roll < 0.5) {
     // Зигзаг рун
     let lane = Math.floor(Math.random() * 3);
+    safeLane = lane;
     for (let k = 0; k < 7; k++) {
       spawnRune(LANES[lane], 1.0, z - k * 2.9);
       lane = THREE.MathUtils.clamp(lane + (Math.random() > 0.5 ? 1 : -1), 0, 2);
@@ -62264,6 +63257,7 @@ function spawnRow() {
     const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
     const free = lanes[0];
     const blocked = lanes.slice(1);
+    safeLane = free;
     const kind = Math.random();
     if (kind < 0.34) {
       // Низкие барьеры (прыжок) — можно и во всех трёх
@@ -62281,6 +63275,9 @@ function spawnRow() {
       for (let k = 0; k < 3; k++) spawnRune(LANES[free], 0.55, z - 2.5 - k * 2.7);
     }
   }
+
+  // Периодически ставим бонус на свободном участке полосы (вдали от самого барьера)
+  if (spawnCount >= 4) maybeSpawnPickup(safeLane, z + 6.5);
 }
 
 // ---------------- Управление ----------------
@@ -62290,15 +63287,15 @@ function moveLane(dir) {
   sfx.lane();
 }
 function doJump() {
-  if (state !== 'playing' || !onGround) return;
+  if (state !== 'playing' || !onGround || effects.jetpack > 0) return;
   vy = JUMP_VEL; onGround = false; slideTimer = 0;
   sfx.jump();
   playAnim(['Прыжок', 'Jump'], { loop: false, timeScale: 3.1 });
 }
 function doSlide() {
-  if (state !== 'playing') return;
+  if (state !== 'playing' || effects.jetpack > 0) return;
   if (!onGround) { vy = -18; } // резкое падение
-  slideTimer = 0.75;
+  slideTimer = 0.78;
   sfx.slide();
 }
 addEventListener('keydown', e => {
@@ -62339,7 +63336,7 @@ bindBtn('btn-again', startGame);
 bindBtn('btn-resume', togglePause);
 bindBtn('btn-restart-pause', startGame);
 bindBtn('btn-pause', togglePause);
-bindBtn('btn-menu', () => { document.getElementById('gameover').classList.add('hidden'); document.getElementById('menu').classList.remove('hidden'); state = 'menu'; music.stop(0.25); playAnim(['Спокойствие', 'Idle']); });
+bindBtn('btn-menu', () => { document.getElementById('gameover').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); document.getElementById('menu').classList.remove('hidden'); clearField(); jumpY = 0; vy = 0; onGround = true; slideTimer = 0; state = 'menu'; music.stop(0.25); playAnim(['Спокойствие', 'Idle']); });
 bindBtn('btn-mute', () => {
   sfx.muted = !sfx.muted;
   music.applyMute();
@@ -62351,10 +63348,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 function startGame() {
   sfx.ensure(); sfx.click();
   clearField();
-  speed = 11; distance = 0; runesCollected = 0; score = 0;
+  speed = 11; distance = 0; bonusScore = 0; runesCollected = 0; score = 0;
+  lives = MAX_LIVES; invulnTimer = 0;
+  nextPickupRows = 1; lastPickupType = ''; jetRuneAcc = 0; jetRuneLane = 1;
   laneIndex = 1; playerX = 0; jumpY = 0; vy = 0; onGround = true; slideTimer = 0;
   spawnAcc = 0; spawnCount = 0; milestone = 250; shake = 0;
   document.getElementById('rune-count').textContent = '0';
+  renderLives();
+  updateEffectsHud();
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('gameover').classList.add('hidden');
   document.getElementById('pause').classList.add('hidden');
@@ -62379,15 +63380,42 @@ function togglePause(force) {
     document.getElementById('pause').classList.add('hidden');
   }
 }
+function takeDamage(o) {
+  if (state !== 'playing' || invulnTimer > 0) return;
+  if (o) {
+    o.active = false;
+    o.group.visible = false;
+    extras.spawnDebris(o.group.position.x, o.type === 'low' ? 0.5 : 1.2, o.group.position.z, o.type);
+  }
+  if (lives > 1) {
+    lives--;
+    invulnTimer = 1.8;
+    shake = 0.45;
+    speed = Math.max(11, speed - 2.5);
+    sfx.hit();
+    document.getElementById('flash').style.opacity = '0.85';
+    setTimeout(() => document.getElementById('flash').style.opacity = '0', 180);
+    renderLives(lives);
+    showToast(lives === 2 ? '💔 Осталось 2 жизни!' : '💔 Последняя жизнь!');
+  } else {
+    lives = 0;
+    renderLives(0);
+    gameOver();
+  }
+}
 function gameOver() {
   if (state !== 'playing') return;
   state = 'over';
+  for (const k of extras.EFFECT_KEYS) effects[k] = 0;
+  invulnTimer = 0;
+  modelHolder.visible = true;
+  updateEffectsHud();
   music.stop(0.5);
   sfx.crash();
   shake = 0.6;
   document.getElementById('flash').style.opacity = '1';
   setTimeout(() => document.getElementById('flash').style.opacity = '0', 180);
-  score = Math.floor(distance) + runesCollected * 25;
+  score = Math.floor(distance + bonusScore) + runesCollected * 25;
   const isRecord = score > best;
   playAnim(isRecord ? ['Победа', 'Victory'] : ['Поклон', 'Bow'], { loop: false });
   if (isRecord) { best = score; store.set('rhyno-run-best', best); }
@@ -62502,10 +63530,13 @@ for (const btn of document.querySelectorAll('[data-q]')) {
 
 // Отладочный доступ к сцене (удобно проверять визуал из консоли браузера)
 window.RHYNO = {
-  scene, camera, runes, LANES, music, quality, cityEnv,
-  spawnRune, spawnObstacle, runeGeos, runeFrameMat, runeGlyphMat, THREE,
+  scene, camera, runes, LANES, music, quality, cityEnv, extras, effects,
+  spawnRune, spawnObstacle, spawnPickup: extras.spawnPickup,
+  activateEffect, takeDamage, runeGeos, runeFrameMat, runeGlyphMat, THREE,
   get state() { return state; },
   get speed() { return speed; },
+  get lives() { return lives; },
+  get score() { return score; },
 };
 
 const clock = new THREE.Clock();
@@ -62517,13 +63548,44 @@ function animate() {
 
   const inGame = state === 'playing';
   const menuScroll = state === 'menu' || state === 'over';
-  const curSpeed = inGame ? speed : (menuScroll ? 4 : 0);
 
   if (inGame) {
-    distance += speed * dt;
+    let anyFx = false;
+    for (const k of extras.EFFECT_KEYS) {
+      if (effects[k] > 0) {
+        effects[k] = Math.max(0, effects[k] - dt);
+        anyFx = true;
+      }
+    }
+    const nowJet = effects.jetpack > 0;
+    const nowCharge = effects.charge > 0;
+    if (wasJetpacking && !nowJet) {
+      // Безопасное приземление: краткая неуязвимость + очистка полосы под игроком
+      invulnTimer = Math.max(invulnTimer, 1.8);
+      clearLaneObstacles(LANES[laneIndex], -20, 4);
+      vy = -2.5;
+    }
+    if (wasCharging && !nowCharge) {
+      invulnTimer = Math.max(invulnTimer, 0.7);
+    }
+    wasJetpacking = nowJet;
+    wasCharging = nowCharge;
+    if (anyFx) updateEffectsHud();
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+  }
+
+  const jetpacking = inGame && effects.jetpack > 0;
+  const charging = inGame && effects.charge > 0;
+  const effSpeed = speed + (jetpacking ? 5.5 : 0) + (charging ? 8.5 : 0);
+  const curSpeed = inGame ? effSpeed : (menuScroll ? 4 : 0);
+
+  if (inGame) {
+    const dDist = effSpeed * dt;
+    distance += dDist;
+    if (effects.double > 0) bonusScore += dDist;
     speed = Math.min(30, 11 + distance * 0.012);
-    music.setIntensity((speed - 11) / 19);
-    score = Math.floor(distance) + runesCollected * 25;
+    music.setIntensity((effSpeed - 11) / 24);
+    score = Math.floor(distance + bonusScore) + runesCollected * 25;
     document.getElementById('score-value').textContent = score;
     document.getElementById('distance-value').textContent = Math.floor(distance);
     if (distance >= milestone) {
@@ -62531,15 +63593,34 @@ function animate() {
       sfx.milestone();
       milestone += 250;
     }
-    // Спавн
+    // Спавн рядов на дороге
     spawnAcc += dt;
     const interval = THREE.MathUtils.clamp(1.15 - (speed - 11) * 0.013, 0.78, 1.15) + Math.random() * 0.22;
     if (spawnAcc > interval) { spawnAcc = 0; spawnRow(); }
 
+    // Небесные руны на высоте полёта, пока активен джетпак (оставляем 1.2 с на посадку)
+    if (jetpacking && effects.jetpack > 1.2) {
+      jetRuneAcc += dt;
+      if (jetRuneAcc >= 0.42) {
+        jetRuneAcc = 0;
+        if (Math.random() < 0.35) {
+          jetRuneLane = THREE.MathUtils.clamp(jetRuneLane + (Math.random() > 0.5 ? 1 : -1), 0, 2);
+        }
+        const skyY = JET_Y + 0.85;
+        for (let k = 0; k < 4; k++) {
+          spawnRune(LANES[jetRuneLane], skyY, -54 - k * 2.8);
+        }
+      }
+    }
   }
 
-  // Физика прыжка и подката живёт и после проигрыша, чтобы персонаж не зависал в воздухе
-  if (!onGround) {
+  // Физика прыжка, джетпака и подката
+  if (jetpacking) {
+    const hover = JET_Y + Math.sin(elapsed * 3.8) * 0.16;
+    jumpY = THREE.MathUtils.damp(jumpY, hover, 6.5, dt);
+    vy = 0;
+    onGround = false;
+  } else if (!onGround) {
     jumpY += vy * dt;
     vy -= GRAVITY * dt;
     if (jumpY <= 0) {
@@ -62563,22 +63644,53 @@ function animate() {
   updateBlobShadow();
   for (const c of clouds) { c.position.z += dz * 0.35; if (c.position.z > 20) { c.position.z = -160; c.position.x = (Math.random() - 0.5) * 70; } }
 
-  // Руны: вращение как монетки + покачивание
+  // Бонусы: движение, анимация, обломки и подбор
+  extras.updateVisuals(dt, dz, elapsed, effects, inGame);
+  if (inGame) {
+    for (const p of extras.pickups) {
+      if (!p.active) continue;
+      if (Math.abs(p.group.position.z) < 1.35) {
+        const dx = Math.abs(p.group.position.x - playerX);
+        const dy = Math.abs(p.group.position.y - (jumpY + 0.95));
+        if (dx < 1.3 && dy < 1.5) {
+          p.active = false;
+          p.group.visible = false;
+          burst(p.group.position);
+          activateEffect(p.type);
+        }
+      }
+    }
+  }
+
+  // Руны: вращение, притягивание магнитом + подбор
+  const magnetOn = inGame && effects.magnet > 0;
   for (const r of runes) {
     if (!r.active) continue;
     r.group.position.z += dz;
     r.group.rotation.y += dt * 2.8;
+    if (magnetOn) {
+      const tx = playerX - r.group.position.x;
+      const ty = (jumpY + 0.95) - r.baseY;
+      const tz = -r.group.position.z;
+      const dist = Math.hypot(tx, ty, tz);
+      if (dist < 14.5 && dist > 0.001) {
+        const pull = Math.min(1, (18 + effSpeed * 1.15) * dt / dist);
+        r.group.position.x += tx * pull;
+        r.baseY += ty * pull;
+        r.group.position.z += tz * pull;
+      }
+    }
     r.group.position.y = r.baseY + Math.sin(elapsed * 2.4 + r.phase) * 0.09;
     if (r.group.position.z > DESPAWN_Z) { r.active = false; r.group.visible = false; continue; }
-    if (inGame && Math.abs(r.group.position.z) < 1.0) {
+    if (inGame && Math.abs(r.group.position.z) < 1.15) {
       const dx = r.group.position.x - playerX;
       const dy = r.group.position.y - (jumpY + 0.95);
-      if (Math.abs(dx) < 0.95 && Math.abs(dy) < 1.15) collectRune(r);
+      if (Math.abs(dx) < (magnetOn ? 1.25 : 0.95) && Math.abs(dy) < 1.25) collectRune(r);
     }
   }
 
-  // Препятствия + столкновения
-  const sliding = slideTimer > 0;
+  // Препятствия + столкновения / таран рогом
+  const sliding = slideTimer > 0 && !jetpacking;
   const playerTop = jumpY + (sliding ? 0.95 : 1.7);
   const playerBottom = jumpY;
   for (const key of Object.keys(obstaclePools)) {
@@ -62586,16 +63698,27 @@ function animate() {
       if (!o.active) continue;
       o.group.position.z += dz;
       if (o.group.position.z > DESPAWN_Z) { o.active = false; o.group.visible = false; continue; }
-      if (!inGame) continue;
+      if (!inGame || jetpacking) continue;
       const oz = o.group.position.z;
-      if (Math.abs(oz) > 0.85) continue;
+      if (Math.abs(oz) > (charging ? 1.25 : 0.85)) continue;
       const dx = Math.abs(o.group.position.x - playerX);
-      if (dx > 1.25) continue;
+      if (dx > (charging ? 1.38 : 1.25)) continue;
+      if (charging) {
+        if (playerBottom < 2.6) {
+          o.active = false; o.group.visible = false;
+          extras.spawnDebris(o.group.position.x, o.type === 'low' ? 0.5 : 1.25, o.group.position.z, o.type);
+          bonusScore += 15;
+          shake = Math.max(shake, 0.24);
+          sfx.smash();
+        }
+        continue;
+      }
+      if (invulnTimer > 0) continue;
       let hit = false;
       if (o.type === 'low') hit = playerBottom < 0.8;
       else if (o.type === 'tall') hit = true;
       else if (o.type === 'overhead') hit = playerTop > 1.2;
-      if (hit) gameOver();
+      if (hit) takeDamage(o);
     }
   }
 
@@ -62614,36 +63737,39 @@ function animate() {
     if (b.life <= 0) b.pts.visible = false;
   }
 
-  // Персонаж: полоса, прыжок, подкат, наклон
+  // Персонаж: полоса, прыжок, наклон, мигание неуязвимости, скелетные позы
   const menuPose = state === 'menu';
   const targetX = menuPose ? 2.1 : LANES[laneIndex];
   playerX = THREE.MathUtils.damp(playerX, targetX, 12, dt);
   player.position.x = playerX;
   player.position.y = jumpY;
-  player.rotation.z = THREE.MathUtils.damp(player.rotation.z, -(targetX - playerX) * 0.14, 10, dt);
-  const targetScaleY = sliding ? 0.62 : 1;
-  modelHolder.scale.y = THREE.MathUtils.damp(modelHolder.scale.y, targetScaleY, 14, dt);
-  modelHolder.rotation.x = THREE.MathUtils.damp(modelHolder.rotation.x, sliding ? -0.45 : 0, 12, dt);
-  modelHolder.position.y = sliding ? -0.1 : 0;
+  player.rotation.z = THREE.MathUtils.damp(player.rotation.z, -(targetX - playerX) * (jetpacking ? 0.22 : 0.14), 10, dt);
+  modelHolder.visible = !(inGame && invulnTimer > 0 && Math.floor(elapsed * 16) % 2 === 0);
 
   if (runAction && currentAction === runAction) {
-    runAction.setEffectiveTimeScale(THREE.MathUtils.clamp(0.85 + (speed - 11) * 0.035, 0.85, 1.75));
+    const baseRate = THREE.MathUtils.clamp(0.85 + (effSpeed - 11) * 0.038, 0.85, 2.05);
+    runAction.setEffectiveTimeScale(jetpacking ? 0.25 : baseRate);
   }
   if (mixer) mixer.update(dt);
+  extras.applyPose(dt, modelHolder, { sliding, onGround, jetpacking, charging, inGame, elapsed, playerX, jumpY });
 
   // Камера
   const camTargetX = menuPose ? 0 : playerX * 0.55;
+  const highCam = jetpacking || jumpY > 2.2;
+  const camTargetY = 4.15 + jumpY * (highCam ? 0.78 : 0.25) + Math.sin(elapsed * 1.7) * 0.05;
   camera.position.x = THREE.MathUtils.damp(camera.position.x, camTargetX, 6, dt);
-  camera.position.y = 4.15 + jumpY * 0.25 + Math.sin(elapsed * 1.7) * 0.05;
-  camera.position.z = 6.7;
-  camera.fov = THREE.MathUtils.damp(camera.fov, 60 + (inGame ? (speed - 11) * 0.55 : 0), 3, dt);
+  camera.position.y = THREE.MathUtils.damp(camera.position.y, camTargetY, highCam ? 6.5 : 14, dt);
+  camera.position.z = THREE.MathUtils.damp(camera.position.z, jetpacking ? 7.6 : 6.7, 5, dt);
+  const targetFov = 60 + (inGame ? (speed - 11) * 0.55 + (charging ? 7 : 0) + (jetpacking ? 4 : 0) : 0);
+  camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 4, dt);
   camera.updateProjectionMatrix();
   if (shake > 0) {
     shake -= dt;
     camera.position.x += (Math.random() - 0.5) * shake * 1.4;
     camera.position.y += (Math.random() - 0.5) * shake * 1.4;
   }
-  camera.lookAt(menuPose ? 0 : playerX * 0.75, 1.2 + jumpY * 0.4, -6);
+  camLookY = THREE.MathUtils.damp(camLookY, 1.2 + jumpY * (highCam ? 0.78 : 0.4), highCam ? 6.5 : 10, dt);
+  camera.lookAt(menuPose ? 0 : playerX * 0.75, camLookY, -6);
   sky.position.copy(camera.position);
 
   renderer.render(scene, camera);

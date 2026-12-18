@@ -1,12 +1,12 @@
 /* RHYNO RUN — офлайн-кеш.
    Оболочка игры кешируется сразу, модель (24 МБ) — по возможности, чтобы не падать
    на устройствах с малым запасом места. */
-const CACHE = 'rhyno-run-v3';
+const CACHE = 'rhyno-run-v4';
 const SHELL = [
   './',
   './index.html',
-  './style.css?v=3',
-  './bundle.js?v=6',
+  './style.css?v=4',
+  './bundle.js?v=7',
   './manifest.webmanifest',
   './Vector.svg',
   './icons/icon-192.png',
@@ -37,18 +37,26 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(req, { ignoreSearch: true });
-    if (hit) {
-      // отдаём из кеша, а в фоне обновляем
-      fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
-      return hit;
+    const isDoc = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+    if (isDoc) {
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      } catch (err) {
+        const hit = await cache.match(req) || await cache.match('./index.html');
+        if (hit) return hit;
+        throw err;
+      }
     }
+    const hit = await cache.match(req);
+    if (hit) return hit;
     try {
       const res = await fetch(req);
       if (res && res.ok) cache.put(req, res.clone());
       return res;
     } catch (err) {
-      const fallback = await cache.match('./index.html');
+      const fallback = await cache.match(req, { ignoreSearch: true });
       if (fallback) return fallback;
       throw err;
     }

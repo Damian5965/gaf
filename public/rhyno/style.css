@@ -27,11 +27,42 @@ body {
   display: flex; align-items: center; gap: 10px;
   box-shadow: 0 4px 18px rgba(0,0,0,.35);
 }
-#rune-pill { left: 14px; }
+#hud-left {
+  position: absolute; top: 14px; left: 14px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+}
+.hud-top-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#rune-pill, #lives-pill { position: static; }
 .rune-icon { width: 30px; height: 30px; filter: drop-shadow(0 0 6px rgba(237,19,28,.8)); }
 #rune-count { font-size: 26px; font-weight: 800; color: #ff4d55; min-width: 34px; text-align: left; }
 #rune-count.pop { animation: pop .25s ease; }
 @keyframes pop { 50% { transform: scale(1.35); } }
+#lives-pill { padding: 8px 12px; gap: 6px; }
+.heart { display: inline-flex; width: 24px; height: 24px; transition: transform .22s ease, opacity .22s ease, filter .22s ease; }
+.heart svg { width: 100%; height: 100%; fill: #ff2e43; filter: drop-shadow(0 0 6px rgba(255,46,67,.7)); }
+.heart.lost { opacity: .22; transform: scale(.78); filter: grayscale(1); }
+.heart.hit { animation: heart-hit .35s ease; }
+@keyframes heart-hit { 0% { transform: scale(1.4); } 50% { transform: scale(.65); } 100% { transform: scale(.78); } }
+#effects-hud { display: flex; flex-direction: column; gap: 6px; min-width: 158px; }
+.fx-pill {
+  background: rgba(10,14,22,.72); border: 1px solid rgba(255,255,255,.18);
+  border-radius: 12px; padding: 6px 10px 7px; backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(0,0,0,.35); min-width: 158px;
+}
+.fx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .8px; margin-bottom: 4px; }
+.fx-name { display: inline-flex; align-items: center; gap: 5px; }
+.fx-icon { width: 14px; height: 14px; display: inline-flex; flex-shrink: 0; }
+.fx-icon svg { width: 100%; height: 100%; }
+.fx-time { font-variant-numeric: tabular-nums; color: #e2ecf6; font-size: 11px; }
+.fx-track { height: 5px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden; }
+.fx-fill { height: 100%; border-radius: 999px; transition: width .06s linear; }
+.fx-pill.expiring { animation: fx-blink .36s ease-in-out infinite alternate; border-color: rgba(255,255,255,.65); }
+@keyframes fx-blink { from { opacity: 1; transform: scale(1); } to { opacity: .48; transform: scale(.97); } }
+#score-mult {
+  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
+  background: #fbbf24; color: #2b1400; font-size: 10px; font-weight: 900; letter-spacing: 0;
+  vertical-align: middle; box-shadow: 0 0 10px rgba(251,191,36,.65);
+}
 #score-pill { right: 14px; flex-direction: column; align-items: flex-end; gap: 0; }
 .score-label { font-size: 10px; letter-spacing: 2px; color: #9fb3c8; }
 #score-value { font-size: 26px; font-weight: 800; line-height: 1.1; }
@@ -152,4 +183,15 @@ kbd {
 @media (min-width: 820px) and (min-height: 560px) {
   #menu { justify-content: flex-start; padding-left: 5vw; }
   #menu .panel { max-width: 420px; }
+}
+@media (max-width: 520px) {
+  #hud-left { top: 10px; left: 10px; gap: 6px; }
+  .hud-pill { padding: 6px 10px; gap: 6px; }
+  #lives-pill { padding: 6px 9px; gap: 4px; }
+  .rune-icon { width: 24px; height: 24px; }
+  #rune-count { font-size: 21px; min-width: 24px; }
+  .heart { width: 19px; height: 19px; }
+  #effects-hud, .fx-pill { min-width: 132px; }
+  #score-pill { top: 10px; right: 10px; }
+  #score-value { font-size: 21px; }
 }
