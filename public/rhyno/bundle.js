@@ -61873,11 +61873,18 @@ function createRhynoExtras(opts) {
     doubleRing: null,
   };
   const bones = {};
+  const restPos = {};
+  const MENU_CLAV_L = new THREE.Vector3(0.127, 0.019, 0.028);
+  const MENU_CLAV_R = new THREE.Vector3(-0.127, 0.021, 0.032);
+  const _tmpV = new THREE.Vector3();
 
   function attachToPlayer(player, modelHolder, model) {
     if (model) {
       model.traverse(o => {
-        if (o.isBone && o.name) bones[o.name] = o;
+        if (o.isBone && o.name) {
+          bones[o.name] = o;
+          restPos[o.name] = o.position.clone();
+        }
       });
     }
 
@@ -61954,7 +61961,7 @@ function createRhynoExtras(opts) {
   // ---------------- Позы скелета поверх анимации (без сплющивания!) ----------------
   const _q = new THREE.Quaternion();
   const _e = new THREE.Euler(0, 0, 0, 'XYZ');
-  let slideBlend = 0, jetBlend = 0, chargeBlend = 0;
+  let slideBlend = 0, jetBlend = 0, chargeBlend = 0, menuBlend = 0;
 
   function slerpBone(name, rx, ry, rz, w) {
     const b = bones[name];
@@ -61964,14 +61971,17 @@ function createRhynoExtras(opts) {
     b.quaternion.slerp(_q, Math.min(1, w));
   }
 
+  // Поза 0: живая стойка в меню (лёгкий 3/4, сложенные на груди руки, дыхание, моргание, уши)
   // Поза 1: естественный низкий присед-подкат (голова ниже 1.12 м, ступни >= 0)
   // Поза 2: полёт на джетпаке
   // Поза 3: наклонённая голова и рог вперёд для тарана (ноги продолжают бежать!)
-  function applyPose(dt, modelHolder, { sliding, onGround, jetpacking, charging, inGame, elapsed, playerX, jumpY }) {
+  function applyPose(dt, modelHolder, { sliding, onGround, jetpacking, charging, inGame, menuPose, elapsed, playerX, jumpY }) {
+    const wantMenu = !!menuPose && !inGame;
     const wantSlide = inGame && sliding && !jetpacking;
     const wantJet = inGame && jetpacking;
     const wantCharge = inGame && charging && !jetpacking && !wantSlide;
 
+    menuBlend = THREE.MathUtils.damp(menuBlend, wantMenu ? 1 : 0, wantMenu ? 7 : 12, dt);
     slideBlend = THREE.MathUtils.damp(slideBlend, wantSlide ? 1 : 0, wantSlide ? 18 : 14, dt);
     jetBlend = THREE.MathUtils.damp(jetBlend, wantJet ? 1 : 0, 10, dt);
     chargeBlend = THREE.MathUtils.damp(chargeBlend, wantCharge ? 1 : 0, 14, dt);
@@ -61983,6 +61993,77 @@ function createRhynoExtras(opts) {
     if (hasRig) {
       modelHolder.rotation.x = 0;
       modelHolder.position.y = 0;
+
+      // 0. Живая поза на стартовом экране (со сложенными на груди руками)
+      if (menuBlend > 0.002) {
+        const w = menuBlend > 0.995 ? 1 : menuBlend;
+        const breath = Math.sin(elapsed * 2.1);
+        const breath2 = Math.sin(elapsed * 2.1 - 0.55);
+        const sway = Math.sin(elapsed * 0.95);
+        const lookY = Math.sin(elapsed * 0.62) * 0.09 + Math.sin(elapsed * 1.19) * 0.04;
+        const lookX = Math.sin(elapsed * 0.48 + 1.1) * 0.03;
+        const headTilt = Math.sin(elapsed * 0.78 + 0.4) * 0.025;
+
+        const blinkCycle = elapsed % 3.9;
+        const blink = (blinkCycle > 3.68 && blinkCycle < 3.84)
+          ? Math.sin(((blinkCycle - 3.68) / 0.16) * Math.PI)
+          : 0;
+        const earCycleL = elapsed % 5.3;
+        const earTwitchL = (earCycleL > 4.95 && earCycleL < 5.18)
+          ? Math.sin(((earCycleL - 4.95) / 0.23) * Math.PI) * 0.18
+          : 0;
+        const earCycleR = elapsed % 7.1;
+        const earTwitchR = (earCycleR > 6.72 && earCycleR < 6.95)
+          ? -Math.sin(((earCycleR - 6.72) / 0.23) * Math.PI) * 0.16
+          : 0;
+
+        bones.Hips.position.x = THREE.MathUtils.lerp(bones.Hips.position.x, 0.006 + sway * 0.004, w);
+        bones.Hips.position.y = THREE.MathUtils.lerp(bones.Hips.position.y, 0.292 + breath * 0.0028, w);
+        bones.Hips.position.z = THREE.MathUtils.lerp(bones.Hips.position.z, 0, w);
+
+        slerpBone('Hips', 0.01, -0.06, 0.03 + sway * 0.012, w);
+        slerpBone('Spine', -0.02 - breath * 0.014, 0.03, -0.015 - sway * 0.006, w);
+        slerpBone('Chest', -0.03 - breath * 0.018, 0.04, -0.015 - sway * 0.006, w);
+        slerpBone('Neck', 0.02 + lookX * 0.35, 0.05 + lookY * 0.4, 0.02 + headTilt * 0.35, w);
+        slerpBone('Head', -0.04 + lookX, 0.08 + lookY, 0.035 + headTilt, w);
+        slerpBone('Ear_L', 0.03, 0, 0.06 + earTwitchL, w);
+        slerpBone('Ear_R', -0.02, 0, -0.04 + earTwitchR, w);
+
+        slerpBone('Thigh_L', -0.04, -0.08, 0.07, w);
+        slerpBone('Shin_L', 0.06, 0, 0, w);
+        slerpBone('Foot_L', -0.03, 0, -0.06, w);
+        slerpBone('Thigh_R', 0.03, 0.08, -0.06, w);
+        slerpBone('Shin_R', 0.03, 0, 0, w);
+        slerpBone('Foot_R', -0.06, 0, 0.05, w);
+
+        if (bones.Clavicle_L && restPos.Clavicle_L) {
+          _tmpV.set(MENU_CLAV_L.x, MENU_CLAV_L.y + breath2 * 0.0025, MENU_CLAV_L.z);
+          bones.Clavicle_L.position.lerpVectors(restPos.Clavicle_L, _tmpV, w);
+        }
+        if (bones.Clavicle_R && restPos.Clavicle_R) {
+          _tmpV.set(MENU_CLAV_R.x, MENU_CLAV_R.y + breath2 * 0.0025, MENU_CLAV_R.z);
+          bones.Clavicle_R.position.lerpVectors(restPos.Clavicle_R, _tmpV, w);
+        }
+        const armRise = breath2 * 0.018;
+        slerpBone('Clavicle_L', 0.316, -0.9, -0.35 + armRise, w);
+        slerpBone('UpperArm_L', -0.162, -0.906, -0.501, w);
+        slerpBone('Forearm_L', -0.083, -0.744, -0.013, w);
+        slerpBone('Hand_L', -0.23, -0.366, -0.378, w);
+
+        slerpBone('Clavicle_R', 0.35, 0.9, 0.35 - armRise, w);
+        slerpBone('UpperArm_R', 0.267, 0.979, -0.071, w);
+        slerpBone('Forearm_R', -0.357, 0.821, -0.059, w);
+        slerpBone('Hand_R', 0.012, 0.422, 0.399, w);
+
+        const eyeY = THREE.MathUtils.lerp(1, 0.08, blink * w);
+        if (bones.Eye_L) bones.Eye_L.scale.y = eyeY;
+        if (bones.Eye_R) bones.Eye_R.scale.y = eyeY;
+      } else {
+        if (bones.Clavicle_L && restPos.Clavicle_L) bones.Clavicle_L.position.copy(restPos.Clavicle_L);
+        if (bones.Clavicle_R && restPos.Clavicle_R) bones.Clavicle_R.position.copy(restPos.Clavicle_R);
+        if (bones.Eye_L) bones.Eye_L.scale.y = 1;
+        if (bones.Eye_R) bones.Eye_R.scale.y = 1;
+      }
 
       // 1. Таран рогом (только верх корпуса и голова — бегущие ноги не уходят в асфальт!)
       if (chargeBlend > 0.01) {
@@ -62074,6 +62155,12 @@ function createRhynoExtras(opts) {
   }
 
   function resetPoses() {
+    slideBlend = 0;
+    jetBlend = 0;
+    chargeBlend = 0;
+  }
+  function snapMenuPose() {
+    menuBlend = 1;
     slideBlend = 0;
     jetBlend = 0;
     chargeBlend = 0;
@@ -62188,6 +62275,7 @@ function createRhynoExtras(opts) {
     attachToPlayer,
     applyPose,
     resetPoses,
+    snapMenuPose,
     updateVisuals,
     getBlends() { return { slideBlend, jetBlend, chargeBlend }; },
   };
@@ -62243,7 +62331,7 @@ let wasJetpacking = false, wasCharging = false;
 let nextPickupRows = 4, lastPickupType = '', jetRuneAcc = 0, jetRuneLane = 1;
 let laneIndex = 1, playerX = 0, jumpY = 0, vy = 0, onGround = true;
 let slideTimer = 0, spawnAcc = 0, spawnCount = 0, milestone = 250;
-let shake = 0, elapsed = 0, camLookY = 1.2;
+let shake = 0, elapsed = 0, camLookX = -0.62, camLookY = 1.0, camLookZ = -3.0;
 const elScore = () => document.getElementById('score-value');
 
 // ---------------- Звук (WebAudio, без файлов) ----------------
@@ -63203,6 +63291,28 @@ try {
 } catch (err) {
   onModelError(err);
 }
+function isWideMenu() {
+  return innerWidth >= 820 && innerHeight >= 560;
+}
+function snapMenuView() {
+  const wide = isWideMenu();
+  playerX = wide ? 0.82 : 0.0;
+  player.position.set(playerX, 0, 0);
+  player.rotation.set(0, 0, 0);
+  modelHolder.rotation.set(0, Math.PI - 0.26, 0);
+  if (wide) {
+    camera.position.set(0.35, 1.32, 3.58);
+    camLookX = -0.62; camLookY = 1.0; camLookZ = -3.0;
+    camera.fov = 45;
+  } else {
+    camera.position.set(0.22, 1.15, 4.65);
+    camLookX = 0.0; camLookY = 0.55; camLookZ = -2.0;
+    camera.fov = 52;
+  }
+  camera.updateProjectionMatrix();
+  camera.lookAt(camLookX, camLookY, camLookZ);
+  sky.position.copy(camera.position);
+}
 function finishLoading() {
   if (loadingFinished) return;
   if (cityEnv && !cityReady && !cityTimedOut) {
@@ -63214,6 +63324,8 @@ function finishLoading() {
   document.getElementById('menu-best').textContent = best;
   state = 'menu';
   playAnim(['Спокойствие', 'Idle']);
+  extras.snapMenuPose();
+  snapMenuView();
 }
 
 // ---------------- Генерация рядов ----------------
@@ -63346,12 +63458,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 
 // ---------------- Игровой цикл ----------------
 function startGame() {
+  const fromMenu = state === 'menu';
   sfx.ensure(); sfx.click();
   clearField();
   speed = 11; distance = 0; bonusScore = 0; runesCollected = 0; score = 0;
   lives = MAX_LIVES; invulnTimer = 0;
   nextPickupRows = 1; lastPickupType = ''; jetRuneAcc = 0; jetRuneLane = 1;
-  laneIndex = 1; playerX = 0; jumpY = 0; vy = 0; onGround = true; slideTimer = 0;
+  laneIndex = 1; if (!fromMenu) playerX = 0; jumpY = 0; vy = 0; onGround = true; slideTimer = 0;
   spawnAcc = 0; spawnCount = 0; milestone = 250; shake = 0;
   document.getElementById('rune-count').textContent = '0';
   renderLives();
@@ -63547,7 +63660,8 @@ function animate() {
   quality.step();
 
   const inGame = state === 'playing';
-  const menuScroll = state === 'menu' || state === 'over';
+  const menuPose = state === 'menu' || state === 'loading';
+  const menuScroll = state === 'over';
 
   if (inGame) {
     let anyFx = false;
@@ -63642,7 +63756,15 @@ function animate() {
     updateLamps();
   }
   updateBlobShadow();
-  for (const c of clouds) { c.position.z += dz * 0.35; if (c.position.z > 20) { c.position.z = -160; c.position.x = (Math.random() - 0.5) * 70; } }
+  for (const c of clouds) {
+    if (menuPose) {
+      c.position.x += dt * 0.55;
+      if (c.position.x > 42) c.position.x = -42;
+    } else {
+      c.position.z += dz * 0.35;
+      if (c.position.z > 20) { c.position.z = -160; c.position.x = (Math.random() - 0.5) * 70; }
+    }
+  }
 
   // Бонусы: движение, анимация, обломки и подбор
   extras.updateVisuals(dt, dz, elapsed, effects, inGame);
@@ -63737,13 +63859,15 @@ function animate() {
     if (b.life <= 0) b.pts.visible = false;
   }
 
-  // Персонаж: полоса, прыжок, наклон, мигание неуязвимости, скелетные позы
-  const menuPose = state === 'menu';
-  const targetX = menuPose ? 2.1 : LANES[laneIndex];
-  playerX = THREE.MathUtils.damp(playerX, targetX, 12, dt);
+  // Персонаж: полоса, прыжок, наклон, разворот в меню, мигание неуязвимости, скелетные позы
+  const wideMenu = isWideMenu();
+  const targetX = menuPose ? (wideMenu ? 0.82 : 0.0) : LANES[laneIndex];
+  playerX = THREE.MathUtils.damp(playerX, targetX, menuPose ? 6 : 12, dt);
   player.position.x = playerX;
   player.position.y = jumpY;
-  player.rotation.z = THREE.MathUtils.damp(player.rotation.z, -(targetX - playerX) * (jetpacking ? 0.22 : 0.14), 10, dt);
+  player.rotation.z = THREE.MathUtils.damp(player.rotation.z, menuPose ? 0 : -(targetX - playerX) * (jetpacking ? 0.22 : 0.14), 10, dt);
+  const targetYaw = menuPose ? (Math.PI - 0.26) : 0;
+  modelHolder.rotation.y = THREE.MathUtils.damp(modelHolder.rotation.y, targetYaw, menuPose ? 6.5 : 10, dt);
   modelHolder.visible = !(inGame && invulnTimer > 0 && Math.floor(elapsed * 16) % 2 === 0);
 
   if (runAction && currentAction === runAction) {
@@ -63751,25 +63875,47 @@ function animate() {
     runAction.setEffectiveTimeScale(jetpacking ? 0.25 : baseRate);
   }
   if (mixer) mixer.update(dt);
-  extras.applyPose(dt, modelHolder, { sliding, onGround, jetpacking, charging, inGame, elapsed, playerX, jumpY });
+  extras.applyPose(dt, modelHolder, { sliding, onGround, jetpacking, charging, inGame, menuPose, elapsed, playerX, jumpY });
 
-  // Камера
-  const camTargetX = menuPose ? 0 : playerX * 0.55;
+  // Камера: в меню портретный ракурс на уровне носорога, при старте плавный подъём в бег
   const highCam = jetpacking || jumpY > 2.2;
-  const camTargetY = 4.15 + jumpY * (highCam ? 0.78 : 0.25) + Math.sin(elapsed * 1.7) * 0.05;
+  let camTargetX, camTargetY, camTargetZ, targetFov, lx, ly, lz;
+  if (menuPose) {
+    if (wideMenu) {
+      camTargetX = 0.35 + Math.sin(elapsed * 0.55) * 0.035;
+      camTargetY = 1.32 + Math.sin(elapsed * 0.85) * 0.018;
+      camTargetZ = 3.58;
+      targetFov = 45;
+      lx = -0.62; ly = 1.0; lz = -3.0;
+    } else {
+      camTargetX = 0.22 + Math.sin(elapsed * 0.55) * 0.03;
+      camTargetY = 1.15 + Math.sin(elapsed * 0.85) * 0.015;
+      camTargetZ = 4.65;
+      targetFov = 52;
+      lx = 0.0; ly = 0.55; lz = -2.0;
+    }
+  } else {
+    camTargetX = playerX * 0.55;
+    camTargetY = 4.15 + jumpY * (highCam ? 0.78 : 0.25) + Math.sin(elapsed * 1.7) * 0.05;
+    camTargetZ = jetpacking ? 7.6 : 6.7;
+    targetFov = 60 + (inGame ? (speed - 11) * 0.55 + (charging ? 7 : 0) + (jetpacking ? 4 : 0) : 0);
+    lx = playerX * 0.75; ly = 1.2 + jumpY * (highCam ? 0.78 : 0.4); lz = -6.0;
+  }
   camera.position.x = THREE.MathUtils.damp(camera.position.x, camTargetX, 6, dt);
-  camera.position.y = THREE.MathUtils.damp(camera.position.y, camTargetY, highCam ? 6.5 : 14, dt);
-  camera.position.z = THREE.MathUtils.damp(camera.position.z, jetpacking ? 7.6 : 6.7, 5, dt);
-  const targetFov = 60 + (inGame ? (speed - 11) * 0.55 + (charging ? 7 : 0) + (jetpacking ? 4 : 0) : 0);
-  camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 4, dt);
+  camera.position.y = THREE.MathUtils.damp(camera.position.y, camTargetY, menuPose ? 6 : (highCam ? 6.5 : 10), dt);
+  camera.position.z = THREE.MathUtils.damp(camera.position.z, camTargetZ, 6, dt);
+  camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, menuPose ? 5 : 5.5, dt);
   camera.updateProjectionMatrix();
   if (shake > 0) {
     shake -= dt;
     camera.position.x += (Math.random() - 0.5) * shake * 1.4;
     camera.position.y += (Math.random() - 0.5) * shake * 1.4;
   }
-  camLookY = THREE.MathUtils.damp(camLookY, 1.2 + jumpY * (highCam ? 0.78 : 0.4), highCam ? 6.5 : 10, dt);
-  camera.lookAt(menuPose ? 0 : playerX * 0.75, camLookY, -6);
+  const lookRate = menuPose ? 6 : (highCam ? 6.5 : 10);
+  camLookX = THREE.MathUtils.damp(camLookX, lx, lookRate, dt);
+  camLookY = THREE.MathUtils.damp(camLookY, ly, lookRate, dt);
+  camLookZ = THREE.MathUtils.damp(camLookZ, lz, lookRate, dt);
+  camera.lookAt(camLookX, camLookY, camLookZ);
   sky.position.copy(camera.position);
 
   renderer.render(scene, camera);
