@@ -175,6 +175,7 @@ kbd {
 .stat-label { display: block; font-size: 11px; letter-spacing: 1px; color: #9fb3c8; text-transform: uppercase; }
 .stat b { font-size: 24px; }
 #new-record { color: #ffd166; font-weight: 800; font-size: 18px; margin-bottom: 12px; animation: pop .4s ease; }
+.ver-line { margin-top: 10px; font-size: 11px; letter-spacing: .7px; color: #7e95ad; opacity: .88; }
 .progress { height: 12px; background: rgba(255,255,255,.1); border-radius: 8px; overflow: hidden; margin: 16px 0 10px; }
 #progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ed131c, #ff7a5c); border-radius: 8px; transition: width .2s; }
 #loading-text { color: #9fb3c8; font-size: 13px; }
