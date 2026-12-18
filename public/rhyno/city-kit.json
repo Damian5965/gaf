@@ -1,0 +1,345 @@
+{
+  "veh_police": {
+    "kind": "vehicle",
+    "w": 2.79,
+    "h": 2.5,
+    "d": 5.15,
+    "wheels": 4,
+    "tris": 628
+  },
+  "veh_taxi": {
+    "kind": "vehicle",
+    "w": 2.79,
+    "h": 2.58,
+    "d": 5.04,
+    "wheels": 4,
+    "tris": 552
+  },
+  "veh_yellow_suv": {
+    "kind": "vehicle",
+    "w": 2.24,
+    "h": 2.56,
+    "d": 5.18,
+    "wheels": 4,
+    "tris": 584
+  },
+  "veh_blue_sport": {
+    "kind": "vehicle",
+    "w": 2.92,
+    "h": 1.7,
+    "d": 5.31,
+    "wheels": 4,
+    "tris": 524
+  },
+  "veh_red_van": {
+    "kind": "vehicle",
+    "w": 2.87,
+    "h": 2.59,
+    "d": 4.85,
+    "wheels": 4,
+    "tris": 532
+  },
+  "veh_pickup": {
+    "kind": "vehicle",
+    "w": 3.11,
+    "h": 2.99,
+    "d": 5.4,
+    "wheels": 4,
+    "tris": 812
+  },
+  "veh_muscle": {
+    "kind": "vehicle",
+    "w": 2.96,
+    "h": 1.87,
+    "d": 5.81,
+    "wheels": 0,
+    "tris": 628
+  },
+  "veh_blue_suv": {
+    "kind": "vehicle",
+    "w": 2.24,
+    "h": 2.56,
+    "d": 5.18,
+    "wheels": 4,
+    "tris": 584
+  },
+  "veh_school_bus": {
+    "kind": "vehicle",
+    "w": 3.39,
+    "h": 3.09,
+    "d": 6.08,
+    "wheels": 4,
+    "tris": 834
+  },
+  "veh_city_bus": {
+    "kind": "vehicle",
+    "w": 3.61,
+    "h": 3.09,
+    "d": 8.41,
+    "wheels": 4,
+    "tris": 682
+  },
+  "veh_garbage": {
+    "kind": "vehicle",
+    "w": 2.91,
+    "h": 3.2,
+    "d": 6.7,
+    "wheels": 6,
+    "tris": 1295
+  },
+  "veh_white_van": {
+    "kind": "vehicle",
+    "w": 2.87,
+    "h": 2.59,
+    "d": 4.85,
+    "wheels": 4,
+    "tris": 527
+  },
+  "veh_box_truck": {
+    "kind": "vehicle",
+    "w": 2.89,
+    "h": 3.64,
+    "d": 6.05,
+    "wheels": 6,
+    "tris": 1133
+  },
+  "veh_ambulance": {
+    "kind": "vehicle",
+    "w": 2.87,
+    "h": 3.4,
+    "d": 4.96,
+    "wheels": 4,
+    "tris": 732
+  },
+  "bld_diner": {
+    "kind": "building",
+    "w": 12.17,
+    "h": 11.19,
+    "d": 11.39,
+    "tris": 925
+  },
+  "bld_downtown_strip": {
+    "kind": "building",
+    "w": 10.89,
+    "h": 18.95,
+    "d": 19.8,
+    "tris": 5601
+  },
+  "bld_downtown_south": {
+    "kind": "building",
+    "w": 20.22,
+    "h": 15.1,
+    "d": 11.17,
+    "tris": 5480
+  },
+  "bld_house_brown": {
+    "kind": "building",
+    "w": 12.3,
+    "h": 9.36,
+    "d": 11.03,
+    "tris": 1082
+  },
+  "bld_house_grey": {
+    "kind": "building",
+    "w": 17.84,
+    "h": 8.54,
+    "d": 9.84,
+    "tris": 1018
+  },
+  "bld_house_blue": {
+    "kind": "building",
+    "w": 15.83,
+    "h": 10.7,
+    "d": 14.91,
+    "tris": 1741
+  },
+  "bld_cottage_grey": {
+    "kind": "building",
+    "w": 11.97,
+    "h": 7.64,
+    "d": 6.98,
+    "tris": 465
+  },
+  "bld_cottage_dark": {
+    "kind": "building",
+    "w": 7.72,
+    "h": 7.07,
+    "d": 6.98,
+    "tris": 462
+  },
+  "bld_shop_brick": {
+    "kind": "building",
+    "w": 8.55,
+    "h": 12.38,
+    "d": 7.51,
+    "tris": 1716
+  },
+  "bld_shop_tan": {
+    "kind": "building",
+    "w": 9.81,
+    "h": 20.5,
+    "d": 8.73,
+    "tris": 1682
+  },
+  "bld_shop_teal": {
+    "kind": "building",
+    "w": 8.4,
+    "h": 15.5,
+    "d": 8.11,
+    "tris": 2090
+  },
+  "bld_corner_plaza": {
+    "kind": "building",
+    "w": 16.1,
+    "h": 9.61,
+    "d": 17.34,
+    "tris": 734
+  },
+  "bld_church": {
+    "kind": "building",
+    "w": 17.79,
+    "h": 13.88,
+    "d": 15.85,
+    "tris": 1460
+  },
+  "bld_sky_oct": {
+    "kind": "building",
+    "w": 12.71,
+    "h": 23.05,
+    "d": 11.75,
+    "tris": 1909
+  },
+  "bld_sky_blue": {
+    "kind": "building",
+    "w": 9.2,
+    "h": 18.68,
+    "d": 9.25,
+    "tris": 1036
+  },
+  "bld_sky_helipad": {
+    "kind": "building",
+    "w": 11.24,
+    "h": 18.48,
+    "d": 11.06,
+    "tris": 1040
+  },
+  "bld_sky_tan": {
+    "kind": "building",
+    "w": 8.11,
+    "h": 14.76,
+    "d": 8.1,
+    "tris": 848
+  },
+  "bld_sky_glass": {
+    "kind": "building",
+    "w": 8.81,
+    "h": 20.82,
+    "d": 11.08,
+    "tris": 1112
+  },
+  "bld_apt_corner": {
+    "kind": "building",
+    "w": 21.55,
+    "h": 14.43,
+    "d": 15.37,
+    "tris": 6338
+  },
+  "prop_fountain": {
+    "kind": "prop",
+    "w": 5.39,
+    "h": 2.82,
+    "d": 4.67,
+    "tris": 258
+  },
+  "prop_pond": {
+    "kind": "prop",
+    "w": 6.0,
+    "h": 2.09,
+    "d": 6.0,
+    "tris": 412
+  },
+  "prop_carousel": {
+    "kind": "prop",
+    "w": 4.36,
+    "h": 1.17,
+    "d": 4.36,
+    "tris": 448
+  },
+  "prop_playhouse": {
+    "kind": "prop",
+    "w": 3.27,
+    "h": 3.09,
+    "d": 4.86,
+    "tris": 231
+  },
+  "prop_swings": {
+    "kind": "prop",
+    "w": 5.43,
+    "h": 5.09,
+    "d": 6.24,
+    "tris": 288
+  },
+  "prop_stall": {
+    "kind": "prop",
+    "w": 2.89,
+    "h": 3.61,
+    "d": 2.63,
+    "tris": 468
+  },
+  "prop_pine_lg": {
+    "kind": "prop",
+    "w": 2.62,
+    "h": 5.28,
+    "d": 2.54,
+    "tris": 60
+  },
+  "prop_pine_md": {
+    "kind": "prop",
+    "w": 1.84,
+    "h": 3.94,
+    "d": 1.88,
+    "tris": 60
+  },
+  "prop_bush": {
+    "kind": "prop",
+    "w": 2.52,
+    "h": 1.36,
+    "d": 1.67,
+    "tris": 64
+  },
+  "prop_bush_sm": {
+    "kind": "prop",
+    "w": 0.9,
+    "h": 0.87,
+    "d": 0.99,
+    "tris": 22
+  },
+  "prop_lamp": {
+    "kind": "prop",
+    "w": 2.77,
+    "h": 5.66,
+    "d": 0.86,
+    "tris": 124
+  },
+  "prop_hydrant": {
+    "kind": "prop",
+    "w": 0.86,
+    "h": 1.56,
+    "d": 0.83,
+    "tris": 154
+  },
+  "prop_cone": {
+    "kind": "prop",
+    "w": 0.68,
+    "h": 0.85,
+    "d": 0.68,
+    "tris": 62
+  },
+  "prop_fence": {
+    "kind": "prop",
+    "w": 7.94,
+    "h": 2.69,
+    "d": 3.39,
+    "tris": 712
+  }
+}
