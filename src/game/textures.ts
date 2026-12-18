@@ -233,10 +233,13 @@ export function createSkyEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
 }
 
 export function createSkyDome(): THREE.Mesh {
-  const geo = new THREE.SphereGeometry(280, 32, 20);
+  // Radius 280 stays well inside camera.far (760) and tracks camera.position every frame,
+  // with depthTest/depthWrite disabled so the far plane can never clip a circular hole.
+  const geo = new THREE.SphereGeometry(280, 48, 32);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    depthTest: false,
     fog: false,
     uniforms: {
       top: { value: new THREE.Color('#2f7dd1') },
@@ -266,5 +269,8 @@ export function createSkyDome(): THREE.Mesh {
       }
     `,
   });
-  return new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -1000;
+  return mesh;
 }

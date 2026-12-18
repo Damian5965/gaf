@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RHYNO RUN — собери красные руны!</title>
+<link rel="icon" href="Vector.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RHYNO RUN">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css?v=3">
+
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas"></canvas>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-pill" id="rune-pill" title="Красные руны">
+      <svg viewBox="0 0 378 378" class="rune-icon"><path fill="#ED131C" fill-rule="evenodd" d="M0 377.858H377.884V0H0V377.858ZM66.8367 66.8489H311.048V311.03H66.8367V66.8489Z"/><path fill="#ED131C" d="M223.768 299.2L230.072 305.463V221.56L197.552 189.043L230.276 156.302V72.3789L113.598 189.043L223.768 299.2Z"/></svg>
+      <span id="rune-count">0</span>
+    </div>
+    <div class="hud-pill" id="score-pill">
+      <div class="score-label">СЧЁТ</div>
+      <div id="score-value">0</div>
+      <div class="score-sub"><span id="distance-value">0</span> м</div>
+    </div>
+    <div class="hud-buttons">
+      <button class="icon-btn" id="btn-pause" title="Пауза (P)" aria-label="Пауза">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-mute" title="Звук" aria-label="Звук">
+        <svg class="ic-on" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <svg class="ic-off" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <!-- Mobile controls -->
+  <div id="touch-controls" class="hidden">
+    <div class="tc-group">
+      <button class="tc-btn" id="tc-left" aria-label="Влево"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 4 7 12l8 8z"/></svg></button>
+      <button class="tc-btn" id="tc-right" aria-label="Вправо"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 4l8 8-8 8z"/></svg></button>
+    </div>
+    <div class="tc-group">
+      <button class="tc-btn" id="tc-jump" aria-label="Прыжок"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5l7 8h-4v6h-6v-6H5z"/></svg></button>
+      <button class="tc-btn" id="tc-slide" aria-label="Подкат"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 19l-7-8h4V5h6v6h4z"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Menu -->
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <div class="logo-rune">
+        <svg viewBox="0 0 378 378"><path fill="#ED131C" fill-rule="evenodd" d="M0 377.858H377.884V0H0V377.858ZM66.8367 66.8489H311.048V311.03H66.8367V66.8489Z"/><path fill="#ED131C" d="M223.768 299.2L230.072 305.463V221.56L197.552 189.043L230.276 156.302V72.3789L113.598 189.043L223.768 299.2Z"/></svg>
+      </div>
+      <h1>RHYNO <span>RUN</span></h1>
+      <p class="tagline">Беги, уворачивайся и собирай <b>красные руны</b>!</p>
+      <div class="controls-hint">
+        <div><kbd>←</kbd><kbd>→</kbd><span>смена полосы</span></div>
+        <div><kbd>↑</kbd><span>прыжок</span></div>
+        <div><kbd>↓</kbd><span>подкат</span></div>
+        <div><span>на телефоне — свайпы</span></div>
+      </div>
+      <button class="big-btn" id="btn-start">▶ &nbsp;ИГРАТЬ</button>
+      <div class="best-line">Рекорд: <b id="menu-best">0</b></div>
+      <div class="quality-row">
+        <span class="quality-title">Качество</span>
+        <div class="quality-opts">
+          <button data-q="high" title="Максимум деталей">Резко</button>
+          <button data-q="balanced" title="Баланс качества и плавности">Баланс</button>
+          <button data-q="eco" title="Для слабых телефонов">Плавно</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="overlay hidden">
+    <div class="panel">
+      <h2>Пауза</h2>
+      <button class="big-btn" id="btn-resume">▶ &nbsp;Продолжить</button>
+      <button class="ghost-btn" id="btn-restart-pause">Заново</button>
+    </div>
+  </div>
+
+  <!-- Game over -->
+  <div id="gameover" class="overlay hidden">
+    <div class="panel">
+      <h2>💥 Игра окончена!</h2>
+      <div class="stats">
+        <div class="stat"><span class="stat-label">Счёт</span><b id="final-score">0</b></div>
+        <div class="stat"><span class="stat-label">Руны</span><b id="final-runes">0</b></div>
+        <div class="stat"><span class="stat-label">Дистанция</span><b id="final-distance">0 м</b></div>
+        <div class="stat"><span class="stat-label">Рекорд</span><b id="final-best">0</b></div>
+      </div>
+      <div id="new-record" class="hidden">🏆 Новый рекорд!</div>
+      <button class="big-btn" id="btn-again">↻ &nbsp;ЕЩЁ РАЗ</button>
+      <button class="ghost-btn" id="btn-menu">В меню</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading" class="overlay">
+    <div class="panel">
+      <h2>Загружаем носорога…</h2>
+      <div class="progress"><div id="progress-bar"></div></div>
+      <div id="loading-text">Подключение…</div>
+    </div>
+  </div>
+</div>
+<script>
+  // Диагностика: если бандл не запустился, показываем причину прямо на экране.
+  window.__RHYNO_ERRORS__ = [];
+  addEventListener('error', function (e) {
+    window.__RHYNO_ERRORS__.push((e.message || 'error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+  });
+  addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    window.__RHYNO_ERRORS__.push('promise: ' + ((r && r.message) || r));
+  });
+  setTimeout(function () {
+    if (window.__RHYNO_BOOTED__) return;
+    var t = document.getElementById('loading-text');
+    var h = document.querySelector('#loading h2');
+    if (h) h.textContent = 'Игра не запустилась';
+    if (t) t.textContent = window.__RHYNO_ERRORS__.length
+      ? 'Ошибка: ' + window.__RHYNO_ERRORS__.slice(0, 3).join(' | ')
+      : 'bundle.js не загрузился — проверьте, что страница открыта через http-сервер';
+  }, 4000);
+</script>
+<script src="bundle.js?v=6"></script>
+<script>
+// Service worker: установка как приложение и работа офлайн (только по http/https)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function (e) {
+      console.warn('service worker не зарегистрирован:', e && e.message);
+    });
+  });
+}
+</script>
+</body>
+</html>

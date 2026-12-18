@@ -58,6 +58,7 @@ export class WolfController {
   private actionTriggered = false;
   private actionStealth = false;
   private lungeVel = 0;
+  private velY = 0;
   private pawAccum = 0;
   private bankAngle = 0;
   private knockVel = new THREE.Vector3();
@@ -147,11 +148,12 @@ export class WolfController {
     return this.action === 'bite';
   }
 
-  public reset(x: number, z: number, yaw = Math.PI): void {
-    this.root.position.set(x, 0.11, z);
+  public reset(x: number, z: number, yaw = Math.PI, y = 0.0): void {
+    this.root.position.set(x, y, z);
     this.yaw = yaw;
     this.model.rotation.set(0, yaw, 0);
     this.speed = 0;
+    this.velY = 0;
     this.hp = this.maxHp;
     this.stamina = 1.0;
     this.invulnTimer = 0;
@@ -437,7 +439,24 @@ export class WolfController {
 
     city.resolveCollision(this.root.position, 0.56, true);
     const gy = city.getGroundY(this.root.position.x, this.root.position.z);
-    this.root.position.y += (gy - this.root.position.y) * Math.min(1, dt * 16);
+    const dy = gy - this.root.position.y;
+    if (dy > 0.55) {
+      // Snappy agile bound up a hex-tile terrace ledge
+      this.velY = Math.max(this.velY, Math.sqrt(2 * 24 * (dy + 0.35)));
+      this.root.position.y += this.velY * dt;
+    } else if (dy < -0.55 || this.root.position.y > gy + 0.04) {
+      // Crisp gravity drop off a terrace ledge
+      this.velY -= 26 * dt;
+      this.root.position.y += this.velY * dt;
+      if (this.root.position.y <= gy) {
+        if (this.velY < -4.5) cb.onPawStep(this.root.position, true);
+        this.root.position.y = gy;
+        this.velY = 0;
+      }
+    } else {
+      this.root.position.y += dy * Math.min(1, dt * 18);
+      this.velY = 0;
+    }
     this.hiddenInBush = city.isInBush(this.root.position.x, this.root.position.z);
 
     this.model.rotation.set(0, this.yaw, this.bankAngle);

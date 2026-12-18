@@ -186,28 +186,39 @@ export class NpcManager {
         wp = far[Math.floor(Math.random() * far.length)] || wp;
       }
 
-      const ox = (Math.random() - 0.5) * 3.0;
-      const oz = (Math.random() - 0.5) * 3.0;
+      // Keep immediate spawn plaza clear so the 2 showcase victims stand out cleanly
+      const ox = (Math.random() - 0.5) * 2.2;
+      const oz = (Math.random() - 0.5) * 2.2;
       let sx = wp.x + ox;
       let sz = wp.z + oz;
-      if (!city.isValidSpawn(sx, sz, 0.7) || Math.hypot(sx - wolfPos.x, sz - wolfPos.z) < 4.5) {
-        sx = wp.x;
-        sz = wp.z;
+      if (!city.isValidSpawn(sx, sz, 0.7) || Math.hypot(sx - wolfPos.x, sz - wolfPos.z) < 7.5) {
+        const alt = city.waypoints.filter((w) => Math.hypot(w.x - wolfPos.x, w.z - wolfPos.z) > 9.5);
+        const pick = alt[Math.floor(Math.random() * alt.length)] || wp;
+        sx = pick.x;
+        sz = pick.z;
+        wp = pick;
       }
       this.spawnOne(arch, sx, sz, wp.id, city);
     }
 
-    // Place 2 guaranteed inviting victims strolling with their backs nearby the fountain in front of spawn!
+    // Place 2 guaranteed inviting victims right ahead on the sunny boulevard with their backs turned!
     const showcase1 = this.manifest.characters.find((c) => c.id === 'man-business') || this.pickArchetype('civilian');
     const showcase2 = this.manifest.characters.find((c) => c.id === 'man-claus') || this.pickArchetype('vip');
-    const n1 = this.spawnOne(showcase1, -1.8, 7.6, parkWps[0]?.id ?? 0, city);
-    n1.yaw = Math.PI; // facing away from wolf at (0, 12.5) facing -Z!
+    const sp1 = city.showcaseSpawns[0] ?? { x: wolfPos.x, z: wolfPos.z - 5, yaw: Math.PI };
+    const sp2 = city.showcaseSpawns[1] ?? { x: wolfPos.x + 2.4, z: wolfPos.z - 6.5, yaw: Math.PI };
+    const wp1 = this.findNearestWaypoint(sp1.x, sp1.z, city);
+    const wp2 = this.findNearestWaypoint(sp2.x, sp2.z, city);
+
+    const n1 = this.spawnOne(showcase1, sp1.x, sp1.z, wp1, city);
+    n1.yaw = sp1.yaw;
+    n1.root.rotation.y = sp1.yaw;
     n1.state = 'idle';
     n1.stateTimer = 14;
     this.playAnim(n1, 'IdlePhone', 0.01, 1.0);
 
-    const n2 = this.spawnOne(showcase2, 3.2, 6.2, parkWps[1]?.id ?? 0, city);
-    n2.yaw = Math.PI * 0.85;
+    const n2 = this.spawnOne(showcase2, sp2.x, sp2.z, wp2, city);
+    n2.yaw = sp2.yaw;
+    n2.root.rotation.y = sp2.yaw;
     n2.state = 'idle';
     n2.stateTimer = 12;
     this.playAnim(n2, 'IdleLook', 0.01, 1.0);
@@ -382,6 +393,7 @@ export class NpcManager {
       if (n.bittenCooldown > 0 || n.state === 'bitten' || n.state === 'fall') continue;
       const dx = n.root.position.x - wolfPos.x;
       const dz = n.root.position.z - wolfPos.z;
+      if (Math.abs(n.root.position.y - wolfPos.y) > 2.3) continue;
       const dist = Math.hypot(dx, dz);
       if (dist > maxDist || dist < 0.05) continue;
       const toNpcX = dx / dist;
@@ -410,6 +422,7 @@ export class NpcManager {
       if (n.bittenCooldown > 0 || n.state === 'bitten' || n.state === 'fall') continue;
       const dx = n.root.position.x - wolfPos.x;
       const dz = n.root.position.z - wolfPos.z;
+      if (Math.abs(n.root.position.y - wolfPos.y) > 2.3) continue;
       const dist = Math.hypot(dx, dz);
       if (dist > 2.85) continue;
       const toNpcX = dist > 1e-4 ? dx / dist : wolfFwd.x;
@@ -505,6 +518,7 @@ export class NpcManager {
     for (const n of this.npcs) {
       const dx = n.root.position.x - wolfPos.x;
       const dz = n.root.position.z - wolfPos.z;
+      if (Math.abs(n.root.position.y - wolfPos.y) > 2.8) continue;
       const d = Math.hypot(dx, dz);
       if (d > 9.5 || d < 0.1) continue;
       const dot = (dx / d) * wolfFwd.x + (dz / d) * wolfFwd.z;
@@ -534,6 +548,7 @@ export class NpcManager {
   public applyHowl(wolfPos: THREE.Vector3): number {
     let affected = 0;
     for (const n of this.npcs) {
+      if (Math.abs(n.root.position.y - wolfPos.y) > 4.5) continue;
       const d = Math.hypot(n.root.position.x - wolfPos.x, n.root.position.z - wolfPos.z);
       if (d > 20) continue;
       if (n.state === 'bitten' || n.state === 'fall') continue;

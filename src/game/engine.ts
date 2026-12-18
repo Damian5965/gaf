@@ -14,7 +14,7 @@ import {
 } from './types';
 import { SoundEngine } from './audio';
 import { createSkyEnv } from './textures';
-import { City } from './city';
+import { City, CityKitManifest } from './city';
 import { BITE_CD, HOWL_CD, SNARL_CD, SNIFF_CD, WolfController } from './wolf';
 import { NpcManager } from './npcs';
 import { FxManager } from './fx';
@@ -132,13 +132,13 @@ export class GameEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#b8dcfa');
-    this.scene.fog = new THREE.Fog('#c8e4fb', 68, 210);
+    this.scene.fog = new THREE.Fog('#c8e4fb', 120, 295);
     this.scene.environment = createSkyEnv(this.renderer);
 
-    this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.15, 360);
+    this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.15, 760);
 
     // Warm crisp golden-afternoon sunlit lighting!
-    const hemi = new THREE.HemisphereLight('#d9eeff', '#8f7d63', 0.92);
+    const hemi = new THREE.HemisphereLight('#d9eeff', '#8f7d63', 0.96);
     this.scene.add(hemi);
 
     this.sun = new THREE.DirectionalLight('#fff2d6', 2.35);
@@ -146,8 +146,8 @@ export class GameEngine {
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.camera.near = 4;
-    this.sun.shadow.camera.far = 120;
-    const sc = 36;
+    this.sun.shadow.camera.far = 170;
+    const sc = 44;
     this.sun.shadow.camera.left = -sc;
     this.sun.shadow.camera.right = sc;
     this.sun.shadow.camera.top = sc;
@@ -171,24 +171,30 @@ export class GameEngine {
   }
 
   public async init(): Promise<void> {
-    this.cb.onLoadProgress(5, 'Строим солнечный город…');
-    this.city = new City();
-    this.scene.add(this.city.group);
-
+    this.cb.onLoadProgress(3, 'Загружаем 3D-город, волка и горожан…');
     const loader = new GLTFLoader();
 
+    let cityLoaded = 0;
     let wolfLoaded = 0;
     let peopleLoaded = 0;
     const report = () => {
-      const pct = Math.min(96, 8 + wolfLoaded * 0.62 + peopleLoaded * 0.26);
+      const pct = Math.min(96, 4 + cityLoaded * 0.16 + wolfLoaded * 0.52 + peopleLoaded * 0.24);
       const label =
-        wolfLoaded < 100
+        cityLoaded < 100
+          ? `Загружаем 3D-город (${Math.round(cityLoaded)}%)…`
+          : wolfLoaded < 100
           ? `Загружаем волка и все текстуры (${Math.round(wolfLoaded)}%)…`
           : `Загружаем 112 моделей горожан и анимации (${Math.round(peopleLoaded)}%)…`;
       this.cb.onLoadProgress(pct, label);
     };
 
-    const [manifest, wolfGltf, peopleGltf] = await Promise.all([
+    const [kitManifest, cityGltf, manifest, wolfGltf, peopleGltf] = await Promise.all([
+      fetch('./models/city_kit.json').then((r) => r.json() as Promise<CityKitManifest>),
+      loader.loadAsync('./models/city_kit.glb', (ev) => {
+        if (ev.total > 0) cityLoaded = (ev.loaded / ev.total) * 100;
+        else cityLoaded = Math.min(95, cityLoaded + 6);
+        report();
+      }),
       fetch('./models/people_manifest.json').then((r) => r.json() as Promise<PeopleManifest>),
       loader.loadAsync('./models/wolf.glb', (ev) => {
         if (ev.total > 0) wolfLoaded = (ev.loaded / ev.total) * 100;
@@ -202,10 +208,17 @@ export class GameEngine {
       }),
     ]);
 
-    this.cb.onLoadProgress(98, 'Настраиваем скелеты и анимации…');
+    this.cb.onLoadProgress(97, 'Собираем город, машины и анимации…');
+    this.city = new City({ gltf: cityGltf, manifest: kitManifest });
+    this.scene.add(this.city.group);
+
+    const ws = this.city.wolfSpawn;
+    const wy = this.city.getGroundY(ws.x, ws.z);
     this.wolf = new WolfController(wolfGltf, this.renderer);
     this.scene.add(this.wolf.root);
-    this.wolf.reset(0, 12.2, Math.PI);
+    this.wolf.reset(ws.x, ws.z, ws.yaw, wy);
+    this.camYaw = ws.yaw;
+    this.camLookAt.set(ws.x, wy + 0.9, ws.z);
 
     this.npcs = new NpcManager(peopleGltf, manifest);
     this.scene.add(this.npcs.group);
@@ -237,8 +250,8 @@ export class GameEngine {
         ids.forEach((id, i) => {
           const arch = manifest.characters.find((c) => c.id === id);
           if (!arch) return;
-          const x = (i - 3.5) * 1.45;
-          const z = 14.0;
+          const x = ws.x + (i - 3.5) * 1.45;
+          const z = ws.z - 2.0;
           const n = this.npcs.spawnOne(arch, x, z, 0, this.city);
           n.yaw = 0; // facing +Z toward camera
           n.root.rotation.y = 0;
@@ -290,11 +303,13 @@ export class GameEngine {
     this.clearPickups();
     for (const h of this.city.hydrants) h.used = false;
 
-    this.wolf.reset(0, 12.2, Math.PI);
-    this.camYaw = Math.PI;
+    const ws = this.city.wolfSpawn;
+    const wy = this.city.getGroundY(ws.x, ws.z);
+    this.wolf.reset(ws.x, ws.z, ws.yaw, wy);
+    this.camYaw = ws.yaw;
     this.camPitch = 0.27;
     this.camDist = 6.2;
-    this.camLookAt.set(0, 1.0, 12.2);
+    this.camLookAt.set(ws.x, wy + 1.0, ws.z);
 
     this.npcs.spawnInitialCrowd(this.city, this.wolf.root.position);
     this.nextContract();
@@ -586,20 +601,25 @@ export class GameEngine {
     });
   }
 
+  private renderFrame(): void {
+    this.city?.syncSky(this.camera.position);
+    this.renderer.render(this.scene, this.camera);
+  }
+
   private loop = (now: number): void => {
     this.rafId = requestAnimationFrame(this.loop);
     const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
 
     if (this.phase === 'paused') {
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       return;
     }
 
     if (this.hitStop > 0) {
       this.hitStop -= rawDt;
       this.updateCamera(rawDt);
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       return;
     }
 
@@ -611,19 +631,18 @@ export class GameEngine {
       this.city.update(dt, this.wolf.root.position, () => {});
       this.npcs.update(dt, this.city, this.wolf.root.position, 0, true, false, false, false, undefined, undefined, () => {}, () => {});
       this.fx.update(dt, this.camera, this.width, this.height);
-      // Hero scenic orbit around the wolf standing in Central Park
+      // Hero scenic orbit around the wolf in Central Park
       const wp = this.wolf.root.position;
-      this.camera.position.set(
-        wp.x + Math.sin(this.titleAngle - 0.6) * 3.85,
-        wp.y + 1.45,
-        wp.z + Math.cos(this.titleAngle - 0.6) * 3.85
-      );
-      this.camera.lookAt(wp.x, wp.y + 0.72, wp.z - 0.25);
+      const cx = wp.x + Math.sin(this.titleAngle - 0.6) * 3.8;
+      const cz = wp.z + Math.cos(this.titleAngle - 0.6) * 3.8;
+      const cy = Math.max(this.city.getGroundY(cx, cz) + 0.9, wp.y + 1.5);
+      this.camera.position.set(cx, cy, cz);
+      this.camera.lookAt(wp.x, wp.y + 0.72, wp.z - 0.35);
       if (this.cameraOverride) {
         this.camera.position.copy(this.cameraOverride.pos);
         this.camera.lookAt(this.cameraOverride.look);
       }
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       return;
     }
 
@@ -631,7 +650,7 @@ export class GameEngine {
       this.city.update(dt, this.wolf.root.position, () => {});
       this.wolf.updateIdleShowcase(dt);
       this.fx.update(dt, this.camera, this.width, this.height);
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       return;
     }
 
@@ -640,7 +659,7 @@ export class GameEngine {
     this.updateCamera(dt);
     this.updateSun();
     this.fx.update(dt, this.camera, this.width, this.height);
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
 
     this.hudAccum += dt;
     if (this.hudAccum >= 0.08) {
@@ -740,7 +759,8 @@ export class GameEngine {
             h.used = true;
             this.score += 150;
             this.spawnPickup(h.x + 0.8, h.z, 'steak');
-            this.fx.spawnPopup(new THREE.Vector3(h.x, 1.5, h.z), 'ГИДРАНТ! +150', 'Секретный стейк!', 'vip');
+            const hy = this.city.getGroundY(h.x, h.z);
+            this.fx.spawnPopup(new THREE.Vector3(h.x, hy + 1.5, h.z), 'ГИДРАНТ! +150', 'Секретный стейк!', 'vip');
           }
         }
       },
@@ -987,14 +1007,7 @@ export class GameEngine {
         const px = this.camLookAt.x + dir.x * d;
         const py = this.camLookAt.y + dir.y * d;
         const pz = this.camLookAt.z + dir.z * d;
-        let blocked = false;
-        for (const b of this.city.boxes) {
-          if (px > b.minX - 0.3 && px < b.maxX + 0.3 && pz > b.minZ - 0.3 && pz < b.maxZ + 0.3 && py < b.height + 0.3) {
-            blocked = true;
-            break;
-          }
-        }
-        if (blocked) {
+        if (this.city.isBlockedForCamera(px, py, pz)) {
           desired.copy(this.camLookAt).addScaledVector(dir, Math.max(1.8, d - 0.45));
           break;
         }
@@ -1024,15 +1037,18 @@ export class GameEngine {
 
   private updateSun(): void {
     const wp = this.wolf.root.position;
-    this.sun.target.position.set(wp.x, 0, wp.z);
-    this.sun.position.set(wp.x + 26, 38, wp.z + 24);
+    this.sun.target.position.set(wp.x, wp.y, wp.z);
+    this.sun.position.set(wp.x + 28, wp.y + 42, wp.z + 26);
   }
 
   private drawMinimap(): void {
     const ctx = this.minimapCtx;
     const size = this.minimapCanvas.width;
     const half = size / 2;
-    const scale = half / (WORLD_HALF + 4);
+    const span = WORLD_HALF * 2 + 8;
+    const scale = size / span;
+    const toMx = (wx: number) => half + wx * scale;
+    const toMz = (wz: number) => half + wz * scale;
 
     ctx.clearRect(0, 0, size, size);
     ctx.save();
@@ -1040,37 +1056,54 @@ export class GameEngine {
     ctx.arc(half, half, half - 1, 0, Math.PI * 2);
     ctx.clip();
 
-    // Asphalt bg
-    ctx.fillStyle = '#252a34';
+    // Asphalt avenue backdrop
+    ctx.fillStyle = '#334155';
     ctx.fillRect(0, 0, size, size);
 
-    // Blocks & park
+    // 3x3 city blocks
     for (const b of this.city.blocks) {
-      ctx.fillStyle = b.isPark ? '#4b8f42' : '#4a5363';
-      ctx.fillRect(half + (b.x - b.w / 2) * scale, half + (b.z - b.d / 2) * scale, b.w * scale, b.d * scale);
+      ctx.fillStyle = b.isPark ? '#4f9a4b' : b.isPolice ? '#476b9e' : '#94a3b8';
+      ctx.fillRect(toMx(b.x - b.w * 0.5), toMz(b.z - b.d * 0.5), b.w * scale, b.d * scale);
     }
-    // Buildings
-    ctx.fillStyle = '#6f7c91';
-    for (const box of this.city.boxes) {
-      ctx.fillRect(
-        half + box.minX * scale,
-        half + box.minZ * scale,
-        (box.maxX - box.minX) * scale,
-        (box.maxZ - box.minZ) * scale
-      );
+
+    // Building footprints
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.52)';
+    for (const bx of this.city.boxes) {
+      if (bx.kind !== 'building') continue;
+      ctx.fillRect(toMx(bx.minX), toMz(bx.minZ), (bx.maxX - bx.minX) * scale, (bx.maxZ - bx.minZ) * scale);
     }
-    // Fountain
+
+    // Central Park stone plaza & fountain
+    ctx.fillStyle = '#d6d3d1';
+    ctx.beginPath();
+    ctx.arc(toMx(0), toMz(0), 7.8 * scale, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.arc(half, half, 4 * scale, 0, Math.PI * 2);
+    ctx.arc(toMx(0), toMz(0), 3.1 * scale, 0, Math.PI * 2);
     ctx.fill();
+
+    // Live driving cars!
+    for (const car of this.city.cars) {
+      ctx.save();
+      ctx.translate(toMx(car.mesh.position.x), toMz(car.mesh.position.z));
+      ctx.rotate(-car.yaw);
+      ctx.fillStyle = car.color;
+      ctx.strokeStyle = 'rgba(15,23,42,0.85)';
+      ctx.lineWidth = 0.8;
+      const cw = Math.max(2.6, car.halfW * 2 * scale);
+      const cl = Math.max(4.4, car.halfL * 2 * scale);
+      ctx.fillRect(-cw * 0.5, -cl * 0.5, cw, cl);
+      ctx.strokeRect(-cw * 0.5, -cl * 0.5, cw, cl);
+      ctx.restore();
+    }
 
     // NPCs
     const cArch = this.contract?.archetypeId;
     const cRole = this.contract?.role;
     for (const n of this.npcs.npcs) {
-      const nx = half + n.root.position.x * scale;
-      const nz = half + n.root.position.z * scale;
+      const nx = toMx(n.root.position.x);
+      const nz = toMz(n.root.position.z);
       const isContract = (cArch && n.archetype.id === cArch && n.bittenCount === 0) || (cRole && n.archetype.role === cRole && n.bittenCount === 0);
       if (isContract) {
         ctx.fillStyle = '#22c55e';
@@ -1088,8 +1121,8 @@ export class GameEngine {
     }
 
     // Wolf arrow
-    const wx = half + this.wolf.root.position.x * scale;
-    const wz = half + this.wolf.root.position.z * scale;
+    const wx = toMx(this.wolf.root.position.x);
+    const wz = toMz(this.wolf.root.position.z);
     if (this.wolf.sniffTimer > 0) {
       ctx.strokeStyle = 'rgba(250,204,21,0.55)';
       ctx.lineWidth = 1.5;
