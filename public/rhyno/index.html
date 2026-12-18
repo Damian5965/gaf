@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RHYNO RUN">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 
 </head>
 <body>
@@ -23,12 +23,22 @@
 
   <!-- HUD -->
   <div id="hud" class="hidden">
-    <div class="hud-pill" id="rune-pill" title="Красные руны">
-      <svg viewBox="0 0 378 378" class="rune-icon"><path fill="#ED131C" fill-rule="evenodd" d="M0 377.858H377.884V0H0V377.858ZM66.8367 66.8489H311.048V311.03H66.8367V66.8489Z"/><path fill="#ED131C" d="M223.768 299.2L230.072 305.463V221.56L197.552 189.043L230.276 156.302V72.3789L113.598 189.043L223.768 299.2Z"/></svg>
-      <span id="rune-count">0</span>
+    <div id="hud-left">
+      <div class="hud-top-row">
+        <div class="hud-pill" id="rune-pill" title="Красные руны">
+          <svg viewBox="0 0 378 378" class="rune-icon"><path fill="#ED131C" fill-rule="evenodd" d="M0 377.858H377.884V0H0V377.858ZM66.8367 66.8489H311.048V311.03H66.8367V66.8489Z"/><path fill="#ED131C" d="M223.768 299.2L230.072 305.463V221.56L197.552 189.043L230.276 156.302V72.3789L113.598 189.043L223.768 299.2Z"/></svg>
+          <span id="rune-count">0</span>
+        </div>
+        <div class="hud-pill" id="lives-pill" title="Жизни" aria-label="Жизни">
+          <span class="heart" data-h="0"><svg viewBox="0 0 24 24"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.8 2.6 5 6.2 5c2.1 0 3.7 1.1 4.8 2.7C12.1 6.1 13.7 5 15.8 5c3.6 0 5.5 3.8 3.7 7.1C17.2 16.4 12 21 12 21z"/></svg></span>
+          <span class="heart" data-h="1"><svg viewBox="0 0 24 24"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.8 2.6 5 6.2 5c2.1 0 3.7 1.1 4.8 2.7C12.1 6.1 13.7 5 15.8 5c3.6 0 5.5 3.8 3.7 7.1C17.2 16.4 12 21 12 21z"/></svg></span>
+          <span class="heart" data-h="2"><svg viewBox="0 0 24 24"><path d="M12 21s-7.2-4.6-9.5-8.9C.7 8.8 2.6 5 6.2 5c2.1 0 3.7 1.1 4.8 2.7C12.1 6.1 13.7 5 15.8 5c3.6 0 5.5 3.8 3.7 7.1C17.2 16.4 12 21 12 21z"/></svg></span>
+        </div>
+      </div>
+      <div id="effects-hud"></div>
     </div>
     <div class="hud-pill" id="score-pill">
-      <div class="score-label">СЧЁТ</div>
+      <div class="score-label">СЧЁТ <span id="score-mult" class="hidden">×2</span></div>
       <div id="score-value">0</div>
       <div class="score-sub"><span id="distance-value">0</span> м</div>
     </div>
@@ -138,7 +148,7 @@
       : 'bundle.js не загрузился — проверьте, что страница открыта через http-сервер';
   }, 4000);
 </script>
-<script src="bundle.js?v=6"></script>
+<script src="bundle.js?v=7"></script>
 <script>
 // Service worker: установка как приложение и работа офлайн (только по http/https)
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
