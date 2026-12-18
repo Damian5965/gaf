@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RHYNO RUN">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 
 </head>
 <body>
@@ -91,6 +91,7 @@
           <button data-q="eco" title="Для слабых телефонов">Плавно</button>
         </div>
       </div>
+      <div class="ver-line">v2.1 · 3 жизни · 4 бонуса</div>
     </div>
   </div>
 
@@ -148,14 +149,19 @@
       : 'bundle.js не загрузился — проверьте, что страница открыта через http-сервер';
   }, 4000);
 </script>
-<script src="bundle.js?v=7"></script>
+<script src="bundle.js?v=8"></script>
 <script>
-// Service worker: установка как приложение и работа офлайн (только по http/https)
+// Service worker: всегда проверяем свежую версию без HTTP-кеша и перезагружаем вкладку при обновлении
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function (e) {
-      console.warn('service worker не зарегистрирован:', e && e.message);
-    });
+  var hadCtrl = !!navigator.serviceWorker.controller;
+  var swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (hadCtrl && !swReloaded) { swReloaded = true; location.reload(); }
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    reg.update().catch(function () {});
+  }).catch(function (e) {
+    console.warn('service worker не зарегистрирован:', e && e.message);
   });
 }
 </script>
